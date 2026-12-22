@@ -1,0 +1,4700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F5F0">
+  <meta name="description" content="A quiet, local workspace for adding text, signatures and stamps to your PDFs.">
+  <title>Paperwork — your PDF, filled in.</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%232F6B4F'/%3E%3Cpath d='M21 13h17l9 10v28H21z' fill='%23F7F5F0'/%3E%3Cpath d='M38 13v11h9M27 32h14M27 38h14M27 44h9' fill='none' stroke='%232F6B4F' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.14/dist/index.global.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink:#1B1F24;
+      --color-paper:#F7F5F0;
+      --color-rule:#D8D3C8;
+      --color-stamp:#2F6B4F;
+      --color-alert:#C4553B;
+      --font-sans:"Inter",sans-serif;
+      --font-display:"Fraunces",serif;
+    }
+
+    :root {
+      color-scheme:light;
+      font-family:"Inter",sans-serif;
+      color:#1B1F24;
+      background:#F7F5F0;
+      font-size:13px;
+    }
+
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    button,input,select,textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+    :focus-visible { outline:3px solid #7EA78C; outline-offset:3px; }
+    [hidden] { display:none!important; }
+
+    svg.lucide {
+      width:18px;
+      height:18px;
+      stroke-width:1.65;
+      flex-shrink:0;
+    }
+
+    .eyebrow {
+      font-size:10px;
+      font-weight:650;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:#76766F;
+    }
+
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      min-height:40px;
+      padding:9px 15px;
+      border:1px solid #D8D3C8;
+      border-radius:8px;
+      background:transparent;
+      font-weight:550;
+      white-space:nowrap;
+      transition:background .15s,transform .15s;
+    }
+
+    .btn:hover:not(:disabled) { background:#EEEBE3; }
+    .btn:active:not(:disabled) { transform:translateY(1px); }
+
+    .btn-primary {
+      background:#2F6B4F;
+      border-color:#2F6B4F;
+      color:white;
+      box-shadow:0 2px 3px #204E3915;
+    }
+
+    .btn-primary:hover:not(:disabled) { background:#25573F; }
+
+    .icon-btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:34px;
+      height:34px;
+      border:0;
+      border-radius:6px;
+      background:transparent;
+    }
+
+    .icon-btn:hover:not(:disabled) { background:#E8E5DD; }
+
+    .app-layout {
+      display:grid;
+      grid-template-columns:210px minmax(0,1fr) 266px;
+      height:calc(100dvh - 76px);
+      min-height:440px;
+    }
+
+    .left-panel,.right-panel {
+      min-height:0;
+      background:#F7F5F0;
+      overflow:auto;
+    }
+
+    .left-panel {
+      border-right:1px solid #D8D3C8;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .right-panel { border-left:1px solid #D8D3C8; }
+
+    .dropzone {
+      border:1px dashed #BEBDAF;
+      border-radius:9px;
+      padding:18px 10px;
+      text-align:center;
+      background:#FCFBF7;
+      transition:background .2s,border-color .2s;
+    }
+
+    .dropzone:hover,.dropzone.is-over {
+      background:#EAF0E8;
+      border-color:#2F6B4F;
+    }
+
+    .thumb {
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:9px;
+      padding:11px;
+      border:1px solid transparent;
+      border-radius:9px;
+      background:transparent;
+    }
+
+    .thumb[aria-current="page"] {
+      background:#E9EEE5;
+      border-color:#98AD96;
+    }
+
+    .thumb:hover { background:#ECEAE3; }
+
+    .thumb-preview {
+      position:relative;
+      width:112px;
+      aspect-ratio:1/1.4142;
+      background:white;
+      box-shadow:0 2px 6px #29261D16;
+      overflow:hidden;
+    }
+
+    .thumb canvas {
+      width:100%;
+      height:100%;
+      object-fit:contain;
+    }
+
+    .thumb-number {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      font-size:11px;
+      color:#72776F;
+    }
+
+    .thumb[aria-current="page"] .thumb-number {
+      color:#2F6B4F;
+      font-weight:650;
+    }
+
+    .thumb-dot {
+      width:5px;
+      height:5px;
+      background:#2F6B4F;
+      border-radius:50%;
+    }
+
+    .workspace {
+      position:relative;
+      min-width:0;
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      background:#EDEBE5;
+    }
+
+    .workspace-bar {
+      min-height:56px;
+      border-bottom:1px solid #D8D3C8;
+      background:#F7F5F0BB;
+    }
+
+    .toolstrip {
+      display:flex;
+      align-items:center;
+      gap:3px;
+      padding:5px;
+      border:1px solid #D8D3C8;
+      border-radius:10px;
+      background:#FAF9F5;
+      box-shadow:0 3px 8px #25251A05;
+    }
+
+    .tool {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      min-height:36px;
+      padding:8px 12px;
+      border:0;
+      border-radius:6px;
+      color:#656962;
+      white-space:nowrap;
+    }
+
+    .tool:hover { background:#EEECE5; }
+
+    .tool[aria-pressed="true"] {
+      color:#2F6B4F;
+      background:#E4EBDF;
+      font-weight:600;
+    }
+
+    .desk {
+      flex:1;
+      min-height:0;
+      overflow:auto;
+      padding:20px 28px 40px;
+      overscroll-behavior:contain;
+      background-image:radial-gradient(#C9C6BD80 .65px,transparent .65px);
+      background-size:12px 12px;
+    }
+
+    .paper-wrap {
+      width:max-content;
+      margin:0 auto;
+      padding-bottom:8px;
+    }
+
+    .paper-surface {
+      position:relative;
+      background:white;
+      box-shadow:0 4px 6px #2823150A,0 16px 38px #28231512,0 0 0 1px #D4D1C8;
+      isolation:isolate;
+    }
+
+    .paper-surface::after {
+      content:"";
+      position:absolute;
+      z-index:-1;
+      left:4px;
+      right:4px;
+      top:6px;
+      bottom:-6px;
+      background:#FAF9F6;
+      box-shadow:0 0 0 1px #D4D1C8;
+    }
+
+    #pdfCanvas {
+      position:absolute;
+      inset:0;
+      display:block;
+      width:100%;
+      height:100%;
+    }
+
+    #overlayLayer,#hotspotLayer { position:absolute; inset:0; }
+    #overlayLayer { pointer-events:none; }
+
+    #pageSurface[data-tool="text"],
+    #pageSurface[data-tool="tick"],
+    #pageSurface[data-tool="image"] { cursor:crosshair; }
+
+    .overlay {
+      position:absolute;
+      pointer-events:auto;
+      border:0;
+      background:transparent;
+      padding:0;
+      touch-action:none;
+      cursor:move;
+      outline:1px solid transparent;
+    }
+
+    .overlay:hover { outline:1px dashed #719B7F; }
+    .overlay.is-selected { outline:1.5px solid #2F6B4F; }
+
+    .overlay>svg {
+      width:100%;
+      height:100%;
+      display:block;
+      overflow:visible;
+      pointer-events:none;
+    }
+
+    .overlay img {
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      pointer-events:none;
+    }
+
+    .resize-handle {
+      position:absolute;
+      right:-5px;
+      bottom:-5px;
+      width:10px;
+      height:10px;
+      background:#FCFDF9;
+      border:1.5px solid #2F6B4F;
+      border-radius:2px;
+      cursor:nwse-resize;
+    }
+
+    .overlay.is-selected::before {
+      content:"";
+      position:absolute;
+      top:-4px;
+      left:-4px;
+      width:7px;
+      height:7px;
+      background:#FCFDF9;
+      border:1.5px solid #2F6B4F;
+      border-radius:1px;
+    }
+
+    .hotspot {
+      position:absolute;
+      border:1px dashed #63937280;
+      border-radius:3px;
+      background:#A3BC8510;
+      color:#50705C;
+      text-align:left;
+      padding:2px 8px;
+      font-size:10px;
+      animation:soft-pulse 3.6s ease-in-out infinite;
+    }
+
+    .hotspot:hover {
+      background:#BCD3AE40;
+      border-color:#2F6B4F;
+    }
+
+    .land { animation:ink-land .26s ease-out; }
+
+    @keyframes ink-land {
+      from { opacity:.2; filter:blur(1.4px); transform:scale(1.025); }
+      to { opacity:1; filter:blur(0); transform:scale(1); }
+    }
+
+    @keyframes soft-pulse {
+      50% { background:#A3BC8525; border-color:#639372C0; }
+    }
+
+    .inspector-section {
+      padding:19px 21px;
+      border-bottom:1px solid #DEDAD1;
+    }
+
+    .field-label {
+      display:block;
+      font-size:11px;
+      font-weight:550;
+      color:#666B63;
+      margin-bottom:8px;
+    }
+
+    .field {
+      width:100%;
+      border:1px solid #D6D4CA;
+      border-radius:7px;
+      background:#FFFDF8;
+      padding:9px 10px;
+      color:#1B1F24;
+      min-width:0;
+    }
+
+    .field:focus {
+      border-color:#2F6B4F;
+      outline:2px solid #2F6B4F16;
+      outline-offset:0;
+    }
+
+    .segment {
+      border:1px solid #D6D4CA;
+      border-radius:7px;
+      background:#FFFDF8;
+      padding:3px;
+      display:flex;
+    }
+
+    .segment button {
+      flex:1;
+      min-width:0;
+      height:32px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius:4px;
+      color:#73766D;
+    }
+
+    .segment button[aria-pressed="true"] {
+      background:#E8EDE3;
+      color:#2F6B4F;
+    }
+
+    .swatch {
+      width:26px;
+      height:26px;
+      border:3px solid #F7F5F0;
+      outline:1px solid transparent;
+      border-radius:50%;
+    }
+
+    .swatch[aria-pressed="true"] { outline-color:#6E7767; }
+
+    input[type="range"] {
+      accent-color:#2F6B4F;
+      width:100%;
+      cursor:pointer;
+    }
+
+    input[type="color"] {
+      cursor:pointer;
+      border:1px solid #CECBBF;
+      border-radius:6px;
+      padding:3px;
+      background:white;
+      height:29px;
+      width:34px;
+    }
+
+    .layer-item {
+      display:flex;
+      align-items:center;
+      gap:9px;
+      width:100%;
+      padding:10px;
+      border-radius:6px;
+      border:1px solid transparent;
+      text-align:left;
+      font-size:11px;
+      color:#686E64;
+    }
+
+    .layer-item[aria-pressed="true"] {
+      background:#E9EEE5;
+      border-color:#CBD8C4;
+      color:#2F6B4F;
+    }
+
+    .layer-item:hover { background:#ECEEE6; }
+
+    .layer-item span {
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    .asset {
+      position:relative;
+      width:64px;
+      border:1px solid #D8D3C8;
+      border-radius:7px;
+      padding:6px;
+      background:#FBFAF6;
+    }
+
+    .asset.is-active {
+      border-color:#2F6B4F;
+      background:#E7EFDF;
+    }
+
+    .asset-frame {
+      width:100%;
+      aspect-ratio:1.55;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background-image:
+        linear-gradient(45deg,#E6E5DF 25%,transparent 25%),
+        linear-gradient(-45deg,#E6E5DF 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,#E6E5DF 75%),
+        linear-gradient(-45deg,transparent 75%,#E6E5DF 75%);
+      background-size:8px 8px;
+      background-position:0 0,0 4px,4px -4px,-4px 0;
+    }
+
+    .asset-frame img {
+      width:100%;
+      height:100%;
+      object-fit:contain;
+    }
+
+    .zoom-select {
+      border:0;
+      background:transparent;
+      font-size:11px;
+      padding:4px;
+      max-width:84px;
+    }
+
+    .status-dot {
+      width:6px;
+      height:6px;
+      border-radius:50%;
+      background:#7E9A6D;
+      display:inline-block;
+    }
+
+    .toastify {
+      position:fixed;
+      z-index:100;
+      max-width:min(420px,calc(100vw - 30px));
+      padding:13px 18px;
+      border:1px solid #D8D3C8;
+      border-radius:9px;
+      background:#FDFCF8;
+      color:#1B1F24;
+      box-shadow:0 8px 30px #1B1F2420;
+      transition:all .3s;
+      opacity:0;
+    }
+
+    .toastify.on { opacity:1; }
+    .toastify-right { right:20px; }
+    .toastify-top { top:20px; }
+    .toastify-bottom { bottom:20px; }
+
+    .toast-close {
+      margin-left:15px;
+      opacity:.6;
+      border:0;
+      background:transparent;
+    }
+
+    dialog {
+      margin:auto;
+      padding:0;
+      border:1px solid #D8D3C8;
+      border-radius:14px;
+      background:#F7F5F0;
+      color:#1B1F24;
+      max-width:calc(100vw - 24px);
+      max-height:90dvh;
+      box-shadow:0 24px 90px #1B1F2430;
+    }
+
+    dialog::backdrop {
+      background:#1B1F2450;
+      backdrop-filter:blur(3px);
+    }
+
+    #signatureCanvas {
+      display:block;
+      width:100%;
+      height:190px;
+      touch-action:none;
+      background:linear-gradient(
+        transparent 75%,
+        #D8D3C8 75%,
+        #D8D3C8 calc(75% + 1px),
+        transparent calc(75% + 1px)
+      );
+    }
+
+    .spinner {
+      width:24px;
+      height:24px;
+      border:2px solid #D8D3C8;
+      border-top-color:#2F6B4F;
+      border-radius:50%;
+      animation:spin .75s linear infinite;
+    }
+
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    .mobile-panel-close,.mobile-pages,.mobile-edit { display:none; }
+
+    .busy-cover {
+      position:absolute;
+      z-index:30;
+      inset:0;
+      background:#F7F5F0DD;
+      display:flex;
+      flex-direction:column;
+      gap:15px;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:25px;
+    }
+
+    @media(max-width:1150px) {
+      .app-layout { grid-template-columns:174px minmax(0,1fr) 238px; }
+      .inspector-section { padding:17px; }
+      .desk { padding:20px 20px 38px; }
+      .tool { padding:8px 9px; }
+      .tool span { display:none; }
+    }
+
+    @media(max-width:900px) {
+      .app-layout { grid-template-columns:154px minmax(0,1fr); }
+
+      .right-panel {
+        display:none;
+        position:fixed;
+        z-index:45;
+        right:0;
+        top:76px;
+        bottom:0;
+        width:280px;
+        box-shadow:-12px 0 40px #1B1F2415;
+      }
+
+      .right-panel.is-open { display:block; }
+      .mobile-panel-close,.mobile-edit { display:inline-flex; }
+      .tool span { display:inline; }
+    }
+
+    @media(max-width:620px) {
+      :root { font-size:12px; }
+
+      .app-header {
+        height:65px!important;
+        padding:0 15px!important;
+        gap:8px!important;
+      }
+
+      .app-layout {
+        height:calc(100dvh - 65px);
+        grid-template-columns:minmax(0,1fr);
+        min-height:350px;
+      }
+
+      .left-panel {
+        display:none;
+        position:fixed;
+        z-index:45;
+        top:65px;
+        bottom:0;
+        left:0;
+        width:210px;
+        box-shadow:12px 0 40px #1B1F2415;
+      }
+
+      .left-panel.is-open { display:flex; }
+      .right-panel { top:65px; }
+      .mobile-pages { display:inline-flex; }
+      .desk { padding:14px 14px 30px; }
+      .workspace-bar { min-height:48px; }
+      .toolstrip { gap:0; }
+
+      .tool {
+        padding:8px 10px;
+        min-height:36px;
+      }
+
+      .tool span { display:none; }
+      .top-tools { padding:13px 10px!important; }
+      .paper-caption { margin-bottom:13px!important; }
+
+      .brand-tagline,.privacy-badge,.header-open-label {
+        display:none!important;
+      }
+
+      .bottom-hint { display:none; }
+      .app-header>a { gap:8px; }
+
+      .app-header>a>span:first-child {
+        width:28px;
+        height:28px;
+      }
+
+      .app-header .font-display { font-size:23px; }
+      .app-header>div { gap:6px; }
+
+      .app-header .btn {
+        padding:9px 10px;
+        min-height:38px;
+      }
+
+      #helpButton { width:28px; }
+      #openButton { width:38px; }
+    }
+
+    @media(max-width:360px) {
+      .app-header { padding:0 12px!important; }
+      .app-header>a>span:first-child { display:none; }
+    }
+
+    /* Selection, inline editing and touch */
+
+    .tool,.icon-btn,.swatch,.segment button,.layer-item {
+      transition:background .12s,color .12s,transform .12s,outline-color .12s;
+    }
+
+    .tool:active:not(:disabled),
+    .icon-btn:active:not(:disabled),
+    .swatch:active,
+    .segment button:active { transform:scale(.94); }
+
+    .overlay::after { content:""; position:absolute; inset:-4px; }
+    .overlay.is-editing>svg { visibility:hidden; }
+    .overlay.is-editing .resize-handle { display:none; }
+    .overlay.is-dragging { outline-style:dashed; opacity:.85; }
+    .resize-handle { z-index:1; }
+    .resize-handle::after { content:""; position:absolute; inset:-8px; }
+
+    #inlineText {
+      position:absolute;
+      z-index:4;
+      display:block;
+      margin:0;
+      padding:0;
+      border:0;
+      border-radius:0;
+      resize:none;
+      overflow:hidden;
+      transform-origin:0 0;
+      outline:0;
+      background:#E4EBDF80;
+      caret-color:#2F6B4F;
+      font-family:"Paperwork Noto",sans-serif;
+      font-kerning:none;
+      font-variant-ligatures:none;
+      line-height:1.38;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+
+    #inlineText::placeholder,#dockText::placeholder { color:#A2A69B; }
+
+    .selection-bar {
+      position:absolute;
+      z-index:5;
+      display:flex;
+      align-items:center;
+      gap:1px;
+      padding:3px;
+      border:1px solid #D8D3C8;
+      border-radius:9px;
+      background:#FDFCF8;
+      box-shadow:0 5px 18px #1B1F2420;
+      cursor:default;
+      white-space:nowrap;
+    }
+
+    .selection-bar button {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+      min-width:32px;
+      height:32px;
+      padding:0 8px;
+      border:0;
+      border-radius:6px;
+      background:transparent;
+      font-size:11px;
+      font-weight:600;
+      color:#4E554C;
+    }
+
+    .selection-bar button:hover { background:#EEECE5; }
+    .selection-bar button:active { background:#E4EBDF; }
+    .selection-bar #barEdit { color:#2F6B4F; }
+    .selection-bar #barDelete,#dockDelete { color:#A94B35; }
+    .selection-bar svg.lucide { width:15px; height:15px; }
+    .selection-bar #barMore { display:none; }
+
+    #ghost {
+      position:absolute;
+      z-index:3;
+      pointer-events:none;
+      opacity:.45;
+      white-space:nowrap;
+      font-family:"Paperwork Noto",sans-serif;
+      line-height:1.38;
+      background:center/contain no-repeat;
+    }
+
+    #editDock {
+      position:fixed;
+      z-index:60;
+      left:0;
+      right:0;
+      bottom:0;
+      max-width:620px;
+      margin:0 auto;
+      padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+      border:1px solid #D8D3C8;
+      border-bottom:0;
+      border-radius:14px 14px 0 0;
+      background:#F7F5F0;
+      box-shadow:0 -10px 34px #1B1F2422;
+    }
+
+    #dockText {
+      display:block;
+      height:64px;
+      resize:none;
+      font-size:16px;
+      line-height:1.4;
+    }
+
+    @media(pointer:coarse) {
+      .overlay::after { inset:-10px; }
+      .resize-handle { width:14px; height:14px; right:-7px; bottom:-7px; }
+      .resize-handle::after { inset:-12px; }
+      .selection-bar button { min-width:40px; height:40px; }
+      .toolstrip .tool { min-height:44px; }
+      .segment button { height:40px; }
+      .swatch { width:34px; height:34px; }
+      .layer-item { min-height:44px; }
+      #editDock .icon-btn,#inspectorPanel .icon-btn { width:42px; height:42px; }
+    }
+
+    @media(max-width:900px) {
+      .selection-bar #barMore { display:inline-flex; }
+      .field { font-size:16px!important; }
+    }
+
+    @media(max-width:620px) {
+      .tool {
+        flex-direction:column;
+        gap:3px;
+        padding:6px 8px;
+        min-width:46px;
+        font-size:10px;
+      }
+
+      .tool span { display:inline; }
+
+      .right-panel {
+        top:auto;
+        left:0;
+        width:auto;
+        max-height:54dvh;
+        border-left:0;
+        border-top:1px solid #D8D3C8;
+        border-radius:14px 14px 0 0;
+        box-shadow:0 -10px 34px #1B1F2422;
+      }
+
+      /* Leave room for the page above the on-screen keyboard. */
+      .is-typing .top-tools,.is-typing .workspace>footer { display:none; }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after {
+        animation:none!important;
+        transition:none!important;
+        scroll-behavior:auto!important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header flex h-[76px] items-center justify-between gap-4 border-b border-rule px-7">
+    <a href="#workspace" class="flex items-center gap-3 text-ink no-underline" aria-label="Paperwork workspace">
+      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-stamp text-paper">
+        <i data-lucide="files" aria-hidden="true"></i>
+      </span>
+      <span class="font-display text-[27px] font-medium tracking-[-1px]">
+        Paperwork<span class="text-stamp">.</span>
+      </span>
+      <span class="brand-tagline ml-4 hidden border-l border-rule pl-5 text-[11px] text-[#81847B] xl:block">
+        Your PDF, filled in.
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span class="privacy-badge mr-3 hidden items-center gap-2 text-[11px] text-[#677461] lg:flex">
+        <i data-lucide="shield-check" aria-hidden="true"></i>
+        Files stay in your browser
+      </span>
+
+      <button id="helpButton" type="button" class="icon-btn" aria-label="How Paperwork works" title="Help & shortcuts">
+        <i data-lucide="circle-help" aria-hidden="true"></i>
+      </button>
+
+      <button id="openButton" type="button" class="btn" aria-label="Open PDF" disabled>
+        <i data-lucide="folder-open" aria-hidden="true"></i>
+        <span class="header-open-label">Open PDF</span>
+      </button>
+
+      <button id="exportButton" type="button" class="btn btn-primary" aria-label="Export filled PDF" disabled>
+        <i data-lucide="download" aria-hidden="true"></i>
+        <span>Export<span class="hidden sm:inline"> PDF</span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="workspace" class="app-layout">
+    <aside id="pagesPanel" class="left-panel" aria-label="Document and pages">
+      <div class="px-4 pt-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="eyebrow">Your document</h2>
+          <button type="button" class="icon-btn mobile-panel-close" data-close-panel="pagesPanel" aria-label="Close pages">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <button id="dropZone" type="button" class="dropzone w-full" disabled>
+          <span class="mx-auto mb-2 flex h-8 w-8 items-center justify-center text-stamp">
+            <i data-lucide="file-up" aria-hidden="true"></i>
+          </span>
+          <span class="block text-[12px] font-medium">Drop a PDF here</span>
+          <span class="mt-1 block text-[10px] text-[#8A8B81]">
+            or click to browse · up to 50 MB
+          </span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between px-5 pb-3 pt-6">
+        <h3 class="eyebrow">Pages <span id="pageCountLabel" class="ml-1 text-stamp">—</span></h3>
+        <span id="documentSize" class="text-[10px] text-[#929488]">PDF</span>
+      </div>
+
+      <nav id="thumbnailList" class="min-h-[140px] flex-1 space-y-2 overflow-auto px-3 pb-5" aria-label="PDF pages"></nav>
+
+      <div class="border-t border-rule px-4 py-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="eyebrow">Stamp tray</h3>
+          <button id="trayUpload" class="icon-btn !h-6 !w-6" type="button" title="Add a PNG or JPG" aria-label="Add image to stamp tray" disabled>
+            <i data-lucide="plus" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="assetList" class="flex flex-wrap gap-2"></div>
+        <p id="emptyAssets" class="text-[11px] leading-relaxed text-[#909284]">
+          Your signatures and stamps will appear here.
+        </p>
+      </div>
+
+      <div class="border-t border-rule px-4 py-4">
+        <button id="saveDraftButton" type="button" class="flex w-full items-center gap-2 text-left text-[11px] text-[#66765C]" disabled>
+          <i data-lucide="hard-drive" aria-hidden="true"></i>
+          <span>Save draft on this device</span>
+        </button>
+        <button id="resumeDraftButton" type="button" class="mt-3 text-[10px] text-[#6E7468] underline decoration-rule underline-offset-4" hidden>
+          Resume saved draft
+        </button>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="PDF editor">
+      <div class="workspace-bar flex items-center justify-between gap-2 px-4 sm:px-5">
+        <div class="flex min-w-0 items-center gap-2">
+          <button id="pagesToggle" type="button" class="icon-btn mobile-pages" aria-label="Show pages" aria-expanded="false" aria-controls="pagesPanel">
+            <i data-lucide="panel-left" aria-hidden="true"></i>
+          </button>
+
+          <i data-lucide="file-text" class="!h-4 !w-4 text-[#929587]" aria-hidden="true"></i>
+
+          <h1 id="documentName" class="max-w-[240px] truncate text-[12px] font-medium">
+            Your document desk
+          </h1>
+
+          <span id="demoBadge" class="shrink-0 rounded border border-[#DCD7C8] bg-[#F4F0E4] px-2 py-1 text-[9px] text-[#8B8063]" hidden>
+            Practice file
+          </span>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1">
+          <button id="undoButton" type="button" class="icon-btn" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled>
+            <i data-lucide="undo-2" aria-hidden="true"></i>
+          </button>
+          <button id="redoButton" type="button" class="icon-btn" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled>
+            <i data-lucide="redo-2" aria-hidden="true"></i>
+          </button>
+          <span class="mx-1 h-5 border-l border-rule"></span>
+          <button id="inspectorToggle" type="button" class="icon-btn mobile-edit" aria-label="Show properties" aria-expanded="false" aria-controls="inspectorPanel">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-tools flex flex-col items-center gap-3 px-4 py-5">
+        <div class="toolstrip" role="toolbar" aria-label="Add to your PDF">
+          <button type="button" class="tool" data-tool="select" aria-pressed="true" title="Select & move (V)" disabled>
+            <i data-lucide="mouse-pointer-2" aria-hidden="true"></i>
+            <span>Select</span>
+          </button>
+          <button type="button" class="tool" data-tool="text" aria-pressed="false" title="Add text (T)" disabled>
+            <i data-lucide="type" aria-hidden="true"></i>
+            <span>Text</span>
+          </button>
+          <button id="imageTool" type="button" class="tool" aria-pressed="false" title="Add image or PNG stamp" disabled>
+            <i data-lucide="image-plus" aria-hidden="true"></i>
+            <span>Image</span>
+          </button>
+          <button id="signatureButton" type="button" class="tool" title="Draw a signature" disabled>
+            <i data-lucide="pen-line" aria-hidden="true"></i>
+            <span>Sign</span>
+          </button>
+          <span class="mx-1 h-5 border-l border-rule"></span>
+          <button type="button" class="tool" data-tool="tick" aria-pressed="false" title="Place a checkmark" disabled>
+            <i data-lucide="check" aria-hidden="true"></i>
+            <span>Tick</span>
+          </button>
+          <button id="dateButton" type="button" class="tool" title="Place today's date" disabled>
+            <i data-lucide="calendar-days" aria-hidden="true"></i>
+            <span>Date</span>
+          </button>
+        </div>
+
+        <p id="toolHint" class="min-h-4 text-center text-[11px] text-[#7F8475]">
+          Preparing your workspace…
+        </p>
+
+        <p id="annotationNotice" class="max-w-lg text-center text-[10px] text-[#987150]" hidden>
+          This page has existing form fields or annotations. Place additions outside those areas.
+        </p>
+      </div>
+
+      <div id="desk" class="desk">
+        <div class="paper-wrap">
+          <div class="paper-caption mb-5 flex items-center justify-between gap-4 px-1">
+            <p id="pageCaption" class="eyebrow !text-[9px]">Your paper, ready for a little ink.</p>
+            <span id="pageDimensions" class="text-[9px] tracking-wide text-[#93978A]"></span>
+          </div>
+
+          <div id="pageSurface" class="paper-surface" data-tool="select" role="region" aria-label="PDF page. Choose the Text tool, then click to add text." tabindex="0">
+            <canvas id="pdfCanvas" aria-label="Original PDF page"></canvas>
+            <div id="hotspotLayer"></div>
+            <div id="overlayLayer"></div>
+            <div id="ghost" aria-hidden="true" hidden></div>
+            <textarea id="inlineText" aria-label="Edit text on the page" placeholder="Type here" maxlength="3000" spellcheck="false" hidden></textarea>
+            <div id="selectionBar" class="selection-bar" role="toolbar" aria-label="Selected addition" hidden>
+              <button id="barEdit" type="button" title="Edit text (Enter)">
+                <i data-lucide="pencil"></i>
+                Edit
+              </button>
+              <button id="barSmaller" type="button" aria-label="Smaller" title="Smaller"><i data-lucide="minus"></i></button>
+              <span id="barSize" class="min-w-7 text-center text-[11px] text-[#656962]"></span>
+              <button id="barLarger" type="button" aria-label="Larger" title="Larger"><i data-lucide="plus"></i></button>
+              <button id="barDuplicate" type="button" aria-label="Duplicate" title="Duplicate (Ctrl/⌘ D)"><i data-lucide="copy"></i></button>
+              <button id="barDelete" type="button" aria-label="Remove" title="Remove (Delete)"><i data-lucide="trash-2"></i></button>
+              <button id="barMore" type="button" aria-label="More properties" title="More properties"><i data-lucide="sliders-horizontal"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="flex min-h-[48px] items-center justify-between gap-2 border-t border-rule bg-paper px-4">
+        <span id="sessionStatus" class="bottom-hint flex items-center gap-2 text-[10px] text-[#87907D]">
+          <span class="status-dot"></span>
+          <span id="saveStatus">Session only</span>
+        </span>
+
+        <div class="flex items-center gap-1">
+          <button id="previousPage" type="button" class="icon-btn" aria-label="Previous page" disabled>
+            <i data-lucide="chevron-left" aria-hidden="true"></i>
+          </button>
+
+          <label for="pageInput" class="sr-only">Page number</label>
+          <input id="pageInput" type="number" min="1" value="1" class="w-9 rounded border border-rule bg-[#FDFCF8] py-1 text-center text-[11px]" disabled>
+          <span id="pageTotal" class="px-1 text-[10px] text-[#919487]">/ —</span>
+
+          <button id="nextPage" type="button" class="icon-btn" aria-label="Next page" disabled>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="zoomOut" type="button" class="icon-btn !h-7 !w-7" aria-label="Zoom out" disabled>
+            <i data-lucide="minus" class="!h-3.5 !w-3.5" aria-hidden="true"></i>
+          </button>
+
+          <label for="zoomSelect" class="sr-only">Zoom</label>
+          <select id="zoomSelect" class="zoom-select" disabled>
+            <option value="fit">Fit width</option>
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1">100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+
+          <button id="zoomIn" type="button" class="icon-btn !h-7 !w-7" aria-label="Zoom in" disabled>
+            <i data-lucide="plus" class="!h-3.5 !w-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </footer>
+
+      <div id="busyCover" class="busy-cover" role="status" aria-live="polite">
+        <div id="busySpinner" class="spinner"></div>
+        <p id="busyMessage" class="font-display text-xl">Setting out your paper…</p>
+        <p id="busyDetail" class="max-w-sm text-[11px] leading-relaxed text-[#7C8272]">
+          Loading the PDF tools. Your files will be processed in this browser.
+        </p>
+        <button id="retryButton" type="button" class="btn" hidden>Reload workspace</button>
+      </div>
+    </section>
+
+    <aside id="inspectorPanel" class="right-panel" aria-label="Overlay properties">
+      <div class="inspector-section flex items-center justify-between">
+        <h2 class="font-display text-[20px] tracking-[-.4px]">The finishing touches</h2>
+        <button type="button" class="icon-btn mobile-panel-close" data-close-panel="inspectorPanel" aria-label="Close properties">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div id="selectionEmpty" class="inspector-section py-9 text-center">
+        <span class="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full border border-rule text-[#88947D]">
+          <i data-lucide="mouse-pointer-2" aria-hidden="true"></i>
+        </span>
+        <p class="mb-2 text-[12px] font-medium">Make yourself at home.</p>
+        <p class="text-[11px] leading-relaxed text-[#858A7D]">
+          Select an addition on the page to edit it, or pick a tool to add your own.
+        </p>
+      </div>
+
+      <form id="propertiesForm" hidden>
+        <p id="overlayError" class="border-b border-rule px-5 py-3 text-[11px] leading-relaxed text-alert" role="alert" hidden></p>
+
+        <div class="inspector-section">
+          <div class="mb-5 flex items-center justify-between">
+            <span id="selectionType" class="eyebrow !text-stamp">Text layer</span>
+            <span id="selectionPage" class="text-[10px] text-[#96998B]">Page 1</span>
+          </div>
+
+          <div id="textControls">
+            <label for="textValue" class="field-label">Your text</label>
+            <textarea id="textValue" class="field min-h-[94px] resize-y text-[12px] leading-relaxed" rows="3" maxlength="3000" spellcheck="false" placeholder="Type something…"></textarea>
+            <p id="textError" class="mt-2 text-[10px] leading-relaxed text-alert" role="alert" hidden></p>
+
+            <div class="mt-4 grid grid-cols-[1fr_68px] gap-3">
+              <div>
+                <label class="field-label">Typeface</label>
+                <div class="field flex items-center gap-2 text-[11px]">
+                  <span class="text-base">Aa</span>
+                  <span>Noto Sans</span>
+                </div>
+              </div>
+              <div>
+                <label for="fontSize" class="field-label">
+                  Size <span class="font-normal text-[#A0A395]">pt</span>
+                </label>
+                <input id="fontSize" type="number" class="field" min="6" max="144" step="1" value="13">
+              </div>
+            </div>
+
+            <div class="mt-3 flex gap-3">
+              <div class="segment w-16">
+                <button id="boldButton" type="button" aria-label="Bold text" aria-pressed="false">
+                  <i data-lucide="bold" class="!h-4 !w-4"></i>
+                </button>
+              </div>
+              <div class="segment flex-1" role="group" aria-label="Text alignment">
+                <button type="button" data-align="left" aria-label="Align left" aria-pressed="true">
+                  <i data-lucide="align-left" class="!h-4 !w-4"></i>
+                </button>
+                <button type="button" data-align="center" aria-label="Align center" aria-pressed="false">
+                  <i data-lucide="align-center" class="!h-4 !w-4"></i>
+                </button>
+                <button type="button" data-align="right" aria-label="Align right" aria-pressed="false">
+                  <i data-lucide="align-right" class="!h-4 !w-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="imageControls" hidden>
+            <p id="imageName" class="mb-3 truncate text-[12px]">Image</p>
+            <p class="text-[11px] leading-relaxed text-[#858A7D]">
+              Drag the corner to resize. Your image keeps its proportions and transparency.
+            </p>
+            <button id="replaceImageButton" type="button" class="btn mt-4 w-full !text-[11px]">
+              <i data-lucide="replace" class="!h-4 !w-4"></i>
+              Replace image
+            </button>
+          </div>
+
+          <div id="colorControls" class="mt-5">
+            <label for="customColor" class="field-label">Ink color</label>
+            <div class="flex items-center gap-2">
+              <button type="button" class="swatch bg-[#1B1F24]" data-color="#1B1F24" aria-label="Ink black" aria-pressed="true"></button>
+              <button type="button" class="swatch bg-[#2F6B4F]" data-color="#2F6B4F" aria-label="Stamp green" aria-pressed="false"></button>
+              <button type="button" class="swatch bg-[#254A72]" data-color="#254A72" aria-label="Blue ink" aria-pressed="false"></button>
+              <button type="button" class="swatch bg-[#C4553B]" data-color="#C4553B" aria-label="Rust red" aria-pressed="false"></button>
+              <input id="customColor" type="color" value="#1B1F24" class="ml-auto" title="Custom ink color">
+            </div>
+          </div>
+        </div>
+
+        <div class="inspector-section">
+          <div class="flex items-center justify-between">
+            <label for="overlayWidth" class="field-label !mb-0">
+              Width <span class="font-normal text-[#969A8B]">pt</span>
+            </label>
+            <input id="overlayWidth" type="number" min="16" max="2000" class="field !w-20 !py-1.5 text-right" value="200">
+          </div>
+
+          <div class="mt-4 flex items-center justify-between">
+            <label for="opacityInput" class="field-label !mb-2">Opacity</label>
+            <output id="opacityLabel" for="opacityInput" class="text-[10px] text-[#89917E]">100%</output>
+          </div>
+          <input id="opacityInput" type="range" min="10" max="100" step="5" value="100">
+
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button id="duplicateButton" type="button" class="btn !min-h-9 !px-2 !text-[10px]">
+              <i data-lucide="copy" class="!h-3.5 !w-3.5"></i>
+              Duplicate
+            </button>
+            <button id="deleteButton" type="button" class="btn !min-h-9 !px-2 !text-[10px] text-[#A46653]">
+              <i data-lucide="trash-2" class="!h-3.5 !w-3.5"></i>
+              Remove
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="inspector-section">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="eyebrow">On this page</h3>
+          <span id="layerCount" class="text-[10px] text-[#919886]">0 additions</span>
+        </div>
+        <div id="layerList" class="space-y-1"></div>
+        <p id="noLayers" class="text-[11px] text-[#959B8D]">A clean page, for now.</p>
+      </div>
+
+      <div class="px-5 py-6">
+        <div class="mb-2 flex items-center gap-2 text-[#637E58]">
+          <i data-lucide="layers-2" class="!h-4 !w-4" aria-hidden="true"></i>
+          <h3 class="text-[11px] font-medium">A layer of your own.</h3>
+        </div>
+        <p class="text-[10px] leading-[1.8] text-[#8B9180]">
+          Your additions go on top of the original page. Its text and artwork stay in place.
+        </p>
+        <button id="sampleButton" type="button" class="mt-5 text-[10px] text-[#7B866E] underline decoration-rule underline-offset-4" disabled>
+          Start over with the practice file
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <section id="editDock" aria-label="Edit text" hidden>
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="eyebrow">Edit text</h2>
+      <div class="flex items-center gap-2">
+        <button id="dockDelete" type="button" class="icon-btn" aria-label="Remove text"><i data-lucide="trash-2"></i></button>
+        <button id="dockDone" type="button" class="btn btn-primary"><i data-lucide="check"></i>Done</button>
+      </div>
+    </div>
+    <textarea id="dockText" class="field" aria-label="Your text" placeholder="Type something…" maxlength="3000" spellcheck="false"></textarea>
+    <p id="dockError" class="mt-2 text-[11px] leading-relaxed text-alert" role="alert" hidden></p>
+    <div class="mt-2 flex items-center justify-between gap-2">
+      <div class="flex items-center">
+        <button id="dockSmaller" type="button" class="icon-btn" aria-label="Smaller text"><i data-lucide="minus"></i></button>
+        <span id="dockSize" class="min-w-9 text-center text-[12px]"></span>
+        <button id="dockLarger" type="button" class="icon-btn" aria-label="Larger text"><i data-lucide="plus"></i></button>
+        <button id="dockBold" type="button" class="icon-btn aria-pressed:bg-[#E4EBDF] aria-pressed:text-stamp" aria-label="Bold text" aria-pressed="false"><i data-lucide="bold"></i></button>
+      </div>
+      <div class="flex items-center gap-1" role="group" aria-label="Ink color">
+        <button type="button" class="swatch bg-[#1B1F24]" data-color="#1B1F24" aria-label="Ink black" aria-pressed="true"></button>
+        <button type="button" class="swatch bg-[#2F6B4F]" data-color="#2F6B4F" aria-label="Stamp green" aria-pressed="false"></button>
+        <button type="button" class="swatch bg-[#254A72]" data-color="#254A72" aria-label="Blue ink" aria-pressed="false"></button>
+        <button type="button" class="swatch bg-[#C4553B]" data-color="#C4553B" aria-label="Rust red" aria-pressed="false"></button>
+      </div>
+    </div>
+  </section>
+
+  <input id="pdfInput" type="file" accept=".pdf,application/pdf" hidden>
+  <input id="imageInput" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+  <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+  <dialog id="signatureDialog" class="w-[570px]" aria-labelledby="signatureTitle">
+    <div class="flex items-center justify-between border-b border-rule px-6 py-5">
+      <div>
+        <h2 id="signatureTitle" class="font-display text-2xl">Leave your mark.</h2>
+        <p class="mt-1 text-[11px] text-[#8A8F80]">Draw with a mouse, finger or pen.</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-dialog="signatureDialog" aria-label="Close signature pad">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="p-6">
+      <div class="overflow-hidden rounded-lg border border-rule bg-[#FFFEFA]">
+        <canvas id="signatureCanvas" aria-label="Draw your signature here"></canvas>
+      </div>
+      <div class="mt-3 flex justify-between text-[10px] text-[#909483]">
+        <span>Exported with a transparent background.</span>
+        <button id="clearSignature" type="button" class="text-stamp underline underline-offset-2">Clear</button>
+      </div>
+      <p class="mt-4 text-[10px] leading-relaxed text-[#909483]">
+        This adds a drawn image. It is not a digital certificate or cryptographic signature.
+      </p>
+    </div>
+
+    <div class="flex justify-end gap-3 border-t border-rule px-6 py-4">
+      <button type="button" class="btn" data-close-dialog="signatureDialog">Cancel</button>
+      <button id="useSignature" type="button" class="btn btn-primary" disabled>
+        Use signature
+        <i data-lucide="arrow-up-right" class="!h-4 !w-4"></i>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" class="w-[580px]" aria-labelledby="helpTitle">
+    <div class="flex items-center justify-between border-b border-rule px-6 py-5">
+      <h2 id="helpTitle" class="font-display text-2xl">A small guide to Paperwork.</h2>
+      <button type="button" class="icon-btn" data-close-dialog="helpDialog" aria-label="Close guide">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="space-y-5 overflow-auto p-6 text-[12px] leading-relaxed">
+      <ol class="space-y-3 pl-5 list-decimal marker:text-stamp">
+        <li>
+          <strong>Open a PDF.</strong> The practice file is here to try things out.
+        </li>
+        <li>
+          <strong>Add your details.</strong> Choose Text, Image, Sign, Tick or Date,
+          then click the page. Drag to move; pull the bottom-right corner to resize.
+          Double-click text to edit it, or tap it again on a phone.
+        </li>
+        <li>
+          <strong>Export your copy.</strong> Your additions become fixed page content
+          in a new PDF. Text additions remain selectable. The original file is never overwritten.
+        </li>
+      </ol>
+
+      <div class="rounded-lg border border-rule p-4">
+        <h3 class="mb-2 font-semibold">What “preserved” means</h3>
+        <p>
+          The original page content, dimensions, rotation and order are retained;
+          pages are not rasterized. Existing form fields and annotations are left
+          as they are. Additions that overlap them are flagged, because those
+          objects can hide exported ink. This is an overlay editor, not a native
+          form-field editor or redaction tool.
+        </p>
+        <p class="mt-2">
+          Saving rewrites the PDF. Byte-for-byte identity, PDF/A compliance and
+          accessibility tagging cannot be guaranteed. Added content is not tagged.
+          Encrypted, digitally signed and XFA documents are not supported.
+          Keep the source for archival or certified workflows.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="mb-2 font-semibold">Local means local</h3>
+        <p>
+          Document and image bytes stay in this browser. Fonts and libraries load
+          from public CDNs, so an internet connection is needed to start.
+          Work stays in memory unless you choose <strong>Save draft</strong>;
+          that stores one draft, including signatures, in this browser on this
+          device. Browser storage can be cleared or evicted.
+        </p>
+        <button id="forgetDraftButton" type="button" class="mt-3 text-[11px] text-alert underline underline-offset-4">
+          Delete saved draft from this browser
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-rule pt-4 text-[11px]">
+        <span><kbd class="font-semibold">T</kbd> · Text tool</span>
+        <span><kbd class="font-semibold">V / Esc</kbd> · Select</span>
+        <span><kbd class="font-semibold">Enter</kbd> · Edit selected text</span>
+        <span><kbd class="font-semibold">Delete</kbd> · Remove addition</span>
+        <span><kbd class="font-semibold">Arrow keys</kbd> · Nudge</span>
+        <span><kbd class="font-semibold">Ctrl/⌘ Z</kbd> · Undo</span>
+        <span><kbd class="font-semibold">Ctrl/⌘ Shift Z</kbd> · Redo</span>
+        <span><kbd class="font-semibold">Ctrl/⌘ D</kbd> · Duplicate</span>
+        <span><kbd class="font-semibold">Shift + arrows</kbd> · Move 10 pt</span>
+      </div>
+
+      <p class="text-[10px] text-[#929585]">
+        On a keyboard, press Enter on the focused page to place an addition at its
+        center. On a phone, use the sliders button for more properties.
+        PNG transparency is preserved; white image backgrounds are not automatically removed.
+      </p>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-paper p-8 text-center">
+      Paperwork needs JavaScript to open and edit PDFs. Please enable it and reload.
+    </div>
+  </noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.js"></script>
+
+  <script type="module">
+    // Application logic is separate from the editable, semantic HTML shell.
+    // Only PDF overlays, thumbnails, stamp assets and layer rows are dynamic.
+
+    const $ = id => document.getElementById(id);
+    const $$ = selector => [...document.querySelectorAll(selector)];
+    const CDN = 'https://cdn.jsdelivr.net/npm/';
+    const PDFJS = CDN + 'pdfjs-dist@5.4.624/';
+    const FONT = CDN + 'notosans-fontface@1.3.0/fonts/';
+    const MAX_PDF = 50 * 1024 * 1024;
+
+    const S = {
+      pdf:null,
+      bytes:null,
+      name:'',
+      page:1,
+      meta:new Map(),
+      overlays:[],
+      assets:[],
+      selected:null,
+      tool:'select',
+      pendingAsset:null,
+      pendingPoint:null,
+      nextText:'',
+      scale:1,
+      zoom:'fit',
+      history:[],
+      cursor:-1,
+      dirty:false,
+      autoSave:false,
+      busy:true,
+      epoch:0,
+      renderId:0,
+      revision:0,
+      savedRevision:-1,
+      demo:false
+    };
+
+    let pdfjs;
+    let fonts;
+    let fontBytes;
+    let metrics;
+    let db;
+    let renderTask;
+    let thumbObserver;
+    let historyTimer;
+    let saveTimer;
+    let drag;
+    let imageReplace = null;
+    let ready = false;
+    let signatureInk = false;
+    let signatureDrawing = false;
+    let skipPageClick = false;
+    let draftQueue = Promise.resolve();
+
+    const defaultStyle = {
+      size:13,
+      color:'#1B1F24',
+      bold:false
+    };
+
+    try {
+      const p = JSON.parse(localStorage.getItem('paperwork-style') || '{}');
+      if (Number.isFinite(p.size)) {
+        defaultStyle.size = Math.min(144, Math.max(6, p.size));
+      }
+      if (/^#[0-9a-f]{6}$/i.test(p.color)) {
+        defaultStyle.color = p.color;
+      }
+      defaultStyle.bold = p.bold === true;
+    } catch {}
+
+    const uid = () => crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+    const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+    const clone = data => structuredClone(data);
+    const current = () => S.overlays.find(o => o.id === S.selected);
+    const assetFor = id => S.assets.find(a => a.id === id);
+
+    // Draw only new icons. Redrawing the rest would replace the icon under
+    // a pressed pointer, and the browser would then drop that click.
+    const iconize = () => {
+      if (!document.querySelector('i[data-lucide]')) return;
+      window.lucide?.createIcons({attrs:{'aria-hidden':'true'}});
+      $$('svg[data-lucide]').forEach(el => el.removeAttribute('data-lucide'));
+    };
+
+    const localDate = () => new Intl.DateTimeFormat('en-GB',{
+      day:'2-digit',
+      month:'short',
+      year:'numeric'
+    }).format(new Date());
+
+    function notify(message,error=false) {
+      $('announcer').textContent = message;
+
+      if (window.Toastify) {
+        Toastify({
+          text:message,
+          duration:error ? 6500 : 3500,
+          gravity:'bottom',
+          position:'right',
+          close:true,
+          stopOnFocus:true,
+          style:{
+            background:error ? '#FFF2EC' : '#FDFCF8',
+            color:error ? '#A94B35' : '#1B1F24'
+          },
+          ariaLive:error ? 'assertive' : 'polite'
+        }).showToast();
+      }
+    }
+
+    function busy(value,message='Just a moment…',detail='') {
+      S.busy = value;
+      $('busyCover').hidden = !value;
+      $('busyMessage').textContent = message;
+      $('busyDetail').textContent = detail;
+      $('busySpinner').hidden = false;
+      $('retryButton').hidden = true;
+      refreshControls();
+    }
+
+    function refreshControls() {
+      const off = !ready || S.busy;
+      const noDoc = off || !S.pdf;
+
+      ['openButton','dropZone','sampleButton'].forEach(id => {
+        $(id).disabled = off;
+      });
+
+      [
+        'exportButton','trayUpload','saveDraftButton','imageTool',
+        'signatureButton','dateButton','pageInput','zoomSelect',
+        'zoomOut','zoomIn'
+      ].forEach(id => {
+        $(id).disabled = noDoc;
+      });
+
+      $$('[data-tool]')
+        .filter(el => el.tagName === 'BUTTON')
+        .forEach(el => el.disabled = noDoc);
+
+      $('undoButton').disabled = noDoc || S.cursor <= 0;
+      $('redoButton').disabled = noDoc || S.cursor >= S.history.length - 1;
+      $('previousPage').disabled = noDoc || S.page <= 1;
+      $('nextPage').disabled = noDoc || S.page >= S.pdf.numPages;
+
+      $('inspectorPanel').inert = S.busy;
+      $('thumbnailList').inert = S.busy;
+      $('assetList').inert = S.busy;
+      $('resumeDraftButton').disabled = off;
+    }
+
+    function status() {
+      $('saveStatus').textContent = S.autoSave
+        ? (S.savedRevision === S.revision
+          ? 'Saved on this device'
+          : 'Saving local draft…')
+        : (S.dirty ? 'Unsaved changes' : 'Session only');
+    }
+
+    function dirty() {
+      S.dirty = true;
+      S.revision++;
+      status();
+    }
+
+    function commit() {
+      clearTimeout(historyTimer);
+      historyTimer = null;
+
+      const data = JSON.stringify(S.overlays);
+      if (S.history[S.cursor]?.data === data) return;
+
+      S.history.splice(S.cursor + 1);
+      S.history.push({
+        data,
+        selected:S.selected,
+        page:S.page
+      });
+
+      if (S.history.length > 80) S.history.shift();
+
+      S.cursor = S.history.length - 1;
+      dirty();
+      refreshControls();
+      scheduleSave();
+    }
+
+    function queueCommit() {
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(commit,320);
+      S.dirty = true;
+      $('saveStatus').textContent = S.autoSave
+        ? 'Saving local draft…'
+        : 'Unsaved changes';
+    }
+
+    function flush() {
+      if (historyTimer) commit();
+    }
+
+    async function historyStep(delta) {
+      if (S.busy) return;
+      endEdit();
+      flush();
+
+      const index = S.cursor + delta;
+      if (index < 0 || index >= S.history.length) return;
+
+      S.cursor = index;
+      const entry = S.history[index];
+
+      S.overlays = JSON.parse(entry.data);
+      S.selected = entry.selected;
+      dirty();
+
+      if (S.page !== entry.page) {
+        await goPage(entry.page,false);
+      } else {
+        drawOverlays();
+        refreshInspector();
+      }
+
+      refreshControls();
+      scheduleSave();
+    }
+
+    function rememberStyle(o) {
+      if (o?.type !== 'text') return;
+
+      Object.assign(defaultStyle,{
+        size:o.size,
+        color:o.color,
+        bold:o.bold
+      });
+
+      try {
+        localStorage.setItem('paperwork-style',JSON.stringify(defaultStyle));
+      } catch {}
+    }
+
+    function textLayout(o) {
+      const font = fonts[o.bold ? 'bold' : 'regular'];
+      const fm = metrics[o.bold ? 'bold' : 'regular'];
+      const content = o.text.normalize('NFC').replace(/\t/g,'    ');
+      const lines = [];
+
+      for (const paragraph of content.split('\n')) {
+        if (!paragraph) {
+          lines.push('');
+          continue;
+        }
+
+        let chars = Array.from(paragraph);
+
+        while (chars.length) {
+          let lo = 1;
+          let hi = chars.length;
+          let best = 0;
+
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const candidate = chars.slice(0,mid).join('');
+
+            if (font.widthOfTextAtSize(candidate,o.size) <= o.w) {
+              best = mid;
+              lo = mid + 1;
+            } else {
+              hi = mid - 1;
+            }
+          }
+
+          best = Math.max(1,best);
+
+          if (best < chars.length) {
+            const space = chars.slice(0,best + 1).lastIndexOf(' ');
+            if (space > 0) best = space;
+          }
+
+          lines.push(chars.slice(0,best).join(''));
+          chars = chars.slice(best);
+          while (chars[0] === ' ') chars.shift();
+        }
+      }
+
+      const ascent = fm.ascent / fm.unitsPerEm * o.size;
+      const descent = Math.abs(fm.descent) / fm.unitsPerEm * o.size;
+      const lineHeight = o.size * 1.38;
+
+      return {
+        lines,
+        ascent,
+        lineHeight,
+        height:ascent + descent + Math.max(0,lines.length - 1) * lineHeight
+      };
+    }
+
+    function missingGlyphs(text) {
+      return [...new Set(
+        Array.from(text.normalize('NFC')).filter(ch =>
+          ch !== '\n' &&
+          ch !== '\t' &&
+          !metrics.characters.has(ch.codePointAt(0))
+        )
+      )];
+    }
+
+    function fitOverlay(o) {
+      const v = S.meta.get(o.page)?.viewport;
+      if (!v) return;
+
+      if (o.type === 'text') {
+        const font = fonts[o.bold ? 'bold' : 'regular'];
+
+        const widest = Math.max(
+          0,
+          ...[...new Set(Array.from(o.text.replace(/[\n\t]/g,' ')))]
+            .map(ch => font.widthOfTextAtSize(ch,o.size))
+        );
+
+        o.w = clamp(Math.max(o.w,widest + .1),16,v.width);
+        o.h = textLayout(o).height;
+      } else {
+        const ratio = o.h / o.w;
+        o.w = Math.min(Math.max(12,o.w),v.width,v.height / ratio);
+        o.h = o.w * ratio;
+      }
+
+      o.x = clamp(o.x,0,Math.max(0,v.width - o.w));
+      o.y = clamp(o.y,0,Math.max(0,v.height - o.h));
+    }
+
+    async function getPageMeta(n) {
+      if (S.meta.has(n)) return S.meta.get(n);
+
+      const pdf = S.pdf;
+      const epoch = S.epoch;
+      const page = await pdf.getPage(n);
+      const meta = await readPageMeta(page);
+
+      if (epoch === S.epoch) S.meta.set(n,meta);
+      return meta;
+    }
+
+    async function readPageMeta(page) {
+      const viewport = page.getViewport({scale:1});
+      const annotations = await page.getAnnotations({intent:'any'});
+
+      const blockers = annotations
+        .filter(a =>
+          a.rect &&
+          a.annotationType !== pdfjs.AnnotationType.LINK &&
+          a.annotationType !== pdfjs.AnnotationType.POPUP
+        )
+        .map(a => {
+          const r = viewport.convertToViewportRectangle(a.rect);
+          return {
+            x:Math.min(r[0],r[2]),
+            y:Math.min(r[1],r[3]),
+            w:Math.abs(r[2] - r[0]),
+            h:Math.abs(r[3] - r[1])
+          };
+        });
+
+      return {page,viewport,blockers};
+    }
+
+    function overlayIssue(o) {
+      const meta = S.meta.get(o.page);
+      if (!meta) return '';
+
+      const overlaps = meta.blockers.some(r =>
+        o.x < r.x + r.w - .5 &&
+        o.x + o.w > r.x + .5 &&
+        o.y < r.y + r.h - .5 &&
+        o.y + o.h > r.y + .5
+      );
+
+      if (overlaps) {
+        return 'This addition overlaps an existing form field or annotation, which can hide it in the exported PDF. Move it outside that area.';
+      }
+
+      if (o.type === 'text') {
+        if (missingGlyphs(o.text).length) {
+          return 'This text contains characters the embedded font does not support.';
+        }
+
+        const layout = textLayout(o);
+        const font = fonts[o.bold ? 'bold' : 'regular'];
+
+        if (
+          o.h > meta.viewport.height + .01 ||
+          layout.lines.some(line =>
+            font.widthOfTextAtSize(line,o.size) > o.w + .05
+          )
+        ) {
+          return 'This text does not fit on the page. Reduce its size or shorten it.';
+        }
+      }
+
+      return '';
+    }
+
+    function applyOverlayPosition(el,o) {
+      Object.assign(el.style,{
+        left:o.x * S.scale + 'px',
+        top:o.y * S.scale + 'px',
+        width:o.w * S.scale + 'px',
+        height:o.h * S.scale + 'px'
+      });
+    }
+
+    function svgElement(name,attrs={}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg',name);
+      for (const [key,value] of Object.entries(attrs)) {
+        el.setAttribute(key,String(value));
+      }
+      return el;
+    }
+
+    function drawOverlays(animateId=null) {
+      const layer = $('overlayLayer');
+      const items = S.overlays.filter(o => o.page === S.page);
+      const live = new Set(items.map(o => o.id));
+
+      for (const [id,el] of overlayNodes) {
+        if (live.has(id)) continue;
+        el.remove();
+        overlayNodes.delete(id);
+      }
+
+      for (const [index,o] of items.entries()) {
+        let el = overlayNodes.get(o.id);
+
+        if (!el) {
+          el = createOverlayNode(o.id);
+          overlayNodes.set(o.id,el);
+        }
+
+        if (layer.children[index] !== el) {
+          layer.insertBefore(el,layer.children[index] || null);
+        }
+
+        el.classList.toggle('is-selected',o.id === S.selected);
+        el.classList.toggle('is-editing',o.id === editId && !docked);
+        el.classList.toggle('is-dragging',!!drag?.moved && drag.id === o.id);
+        if (o.id === animateId) el.classList.add('land');
+        el.querySelector('.resize-handle').hidden = o.id !== S.selected;
+
+        const label = o.type === 'text'
+          ? (o.text || 'Empty text')
+          : o.type === 'image'
+            ? (assetFor(o.assetId)?.name || 'Image')
+            : 'Checkmark';
+
+        el.setAttribute('aria-label',label + '. Select to edit.');
+        applyOverlayPosition(el,o);
+
+        const look = JSON.stringify([
+          o.w,o.h,o.text,o.size,o.bold,o.align,o.color,o.opacity,o.assetId
+        ]);
+
+        if (el.look === look) continue;
+        el.look = look;
+
+        const svg = svgElement('svg',{
+          viewBox:'0 0 ' + o.w + ' ' + o.h,
+          'aria-hidden':'true'
+        });
+
+        svg.style.opacity = o.opacity;
+
+        if (o.type === 'image') {
+          const img = svgElement('image',{
+            href:assetFor(o.assetId)?.data || '',
+            x:0,
+            y:0,
+            width:o.w,
+            height:o.h,
+            preserveAspectRatio:'xMidYMid meet'
+          });
+
+          svg.append(img);
+        } else if (o.type === 'tick') {
+          svg.append(svgElement('path',{
+            d:'M ' + o.w * .13 + ' ' + o.h * .53
+              + ' L ' + o.w * .4 + ' ' + o.h * .79
+              + ' L ' + o.w * .89 + ' ' + o.h * .18,
+            fill:'none',
+            stroke:o.color,
+            'stroke-width':o.w * .095,
+            'stroke-linecap':'round',
+            'stroke-linejoin':'round'
+          }));
+        } else {
+          const layout = textLayout(o);
+          const anchor = o.align === 'center'
+            ? 'middle'
+            : o.align === 'right' ? 'end' : 'start';
+
+          const x = o.align === 'center'
+            ? o.w / 2
+            : o.align === 'right' ? o.w : 0;
+
+          const text = svgElement('text',{
+            x,
+            y:layout.ascent,
+            fill:o.text ? o.color : '#A2A69B',
+            'font-family':'Paperwork Noto',
+            'font-size':o.size,
+            'font-weight':o.bold ? 700 : 400,
+            'text-anchor':anchor,
+            'xml:space':'preserve'
+          });
+
+          text.style.fontKerning = 'none';
+          text.style.fontVariantLigatures = 'none';
+
+          (o.text ? layout.lines : ['Type here']).forEach((line,i) => {
+            const span = svgElement('tspan',{
+              x,
+              y:layout.ascent + i * layout.lineHeight
+            });
+            span.textContent = line;
+            text.append(span);
+          });
+
+          svg.append(text);
+        }
+
+        el.querySelector('svg')?.remove();
+        el.prepend(svg);
+      }
+
+      layoutSelection();
+      drawHotspots();
+      refreshLayerList();
+
+      $$('.thumb').forEach(el => {
+        const dot = el.querySelector('.thumb-dot');
+        if (dot) {
+          dot.hidden = !S.overlays.some(o =>
+            o.page === Number(el.dataset.page)
+          );
+        }
+      });
+    }
+
+    const sampleFields = [
+      {
+        page:1,x:48,y:305,w:225,h:19,
+        label:'+ email address',
+        text:'ada@morrow.studio'
+      },
+      {
+        page:1,x:315,y:305,w:230,h:19,
+        label:'+ phone number',
+        text:'+234 803 000 0142'
+      },
+      {
+        page:1,x:48,y:429,w:499,h:49,
+        label:'+ a few words about your project',
+        text:'A thoughtful identity and website for our next chapter.'
+      },
+      {
+        page:1,x:48,y:541,w:225,h:19,
+        label:'+ services',
+        text:'Brand identity & website'
+      },
+      {
+        page:1,x:315,y:541,w:230,h:19,
+        label:'+ preferred start',
+        text:'January 2027'
+      },
+      {
+        page:1,x:48,y:667,w:255,h:45,
+        label:'+ your signature',
+        kind:'signature'
+      },
+      {
+        page:1,x:360,y:690,w:187,h:20,
+        label:'+ date',
+        text:'date'
+      },
+      {
+        page:2,x:48,y:234,w:499,h:50,
+        label:'+ what would success look like?',
+        text:'A clearer story, a confident identity, and a website that works beautifully.'
+      },
+      {
+        page:2,x:48,y:502,w:18,h:18,
+        label:'',
+        kind:'tick'
+      }
+    ];
+
+    function drawHotspots() {
+      const key = !S.demo ? '' : JSON.stringify([
+        S.page,
+        S.scale,
+        sampleFields.map(f => S.overlays.some(o =>
+          o.page === f.page &&
+          o.x < f.x + f.w &&
+          o.x + o.w > f.x &&
+          o.y < f.y + f.h &&
+          o.y + o.h > f.y
+        ))
+      ]);
+
+      if (key === hotspotKey) return;
+      hotspotKey = key;
+
+      const frag = document.createDocumentFragment();
+
+      if (S.demo) {
+        for (const field of sampleFields.filter(f => f.page === S.page)) {
+          const occupied = S.overlays.some(o =>
+            o.page === field.page &&
+            o.x < field.x + field.w &&
+            o.x + o.w > field.x &&
+            o.y < field.y + field.h &&
+            o.y + o.h > field.y
+          );
+
+          if (occupied) continue;
+
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'hotspot';
+          button.textContent = field.label;
+          button.setAttribute('aria-label',field.label || 'Add checkmark');
+
+          Object.assign(button.style,{
+            left:field.x * S.scale + 'px',
+            top:field.y * S.scale + 'px',
+            width:field.w * S.scale + 'px',
+            height:field.h * S.scale + 'px',
+            fontSize:Math.max(8,10 * S.scale) + 'px'
+          });
+
+          button.addEventListener('click',e => {
+            e.stopPropagation();
+
+            if (skipPageClick) {
+              skipPageClick = false;
+              return;
+            }
+
+            if (S.tool !== 'select') {
+              place(field.x,field.y,field.w);
+              return;
+            }
+
+            if (field.kind === 'signature') {
+              S.pendingPoint = {x:field.x,y:field.y};
+              openSignature();
+            } else if (field.kind === 'tick') {
+              setTool('tick');
+              place(field.x,field.y);
+            } else {
+              S.nextText = field.text === 'date'
+                ? localDate()
+                : field.text;
+              setTool('text',true);
+              place(field.x,field.y,field.w);
+            }
+          });
+
+          frag.append(button);
+        }
+      }
+
+      $('hotspotLayer').replaceChildren(frag);
+    }
+
+    function refreshLayerList() {
+      const items = S.overlays.filter(o => o.page === S.page);
+
+      $('layerCount').textContent = items.length
+        + ' addition'
+        + (items.length === 1 ? '' : 's');
+
+      $('noLayers').hidden = items.length > 0;
+
+      const key = JSON.stringify(items.map(o =>
+        [o.id,o.type,o.text,o.assetId,o.id === S.selected]
+      ));
+
+      if (key === layerKey) return;
+      layerKey = key;
+
+      const focused = document.activeElement?.closest('.layer-item')?.dataset.id;
+      const frag = document.createDocumentFragment();
+
+      items.slice().reverse().forEach(o => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'layer-item';
+        button.dataset.id = o.id;
+        button.setAttribute('aria-pressed',String(o.id === S.selected));
+
+        const icon = document.createElement('i');
+        icon.dataset.lucide = o.type === 'text'
+          ? 'type'
+          : o.type === 'tick' ? 'check' : 'image';
+        icon.style.width = '14px';
+        icon.style.height = '14px';
+
+        const name = document.createElement('span');
+        name.textContent = o.type === 'text'
+          ? (o.text || 'Empty text')
+          : o.type === 'tick'
+            ? 'Checkmark'
+            : (assetFor(o.assetId)?.name || 'Image');
+
+        button.append(icon,name);
+        button.addEventListener('click',() => select(o.id,true));
+        frag.append(button);
+      });
+
+      $('layerList').replaceChildren(frag);
+      iconize();
+
+      if (focused) {
+        $$('.layer-item').find(b => b.dataset.id === focused)?.focus();
+      }
+    }
+
+    function refreshInspector() {
+      const o = current();
+
+      refreshHint();
+      $('selectionEmpty').hidden = !!o;
+      $('propertiesForm').hidden = !o;
+      if (!o) return;
+
+      const problem = overlayIssue(o);
+      $('overlayError').textContent = problem;
+      $('overlayError').hidden = !problem;
+      $('dockError').textContent = problem;
+      $('dockError').hidden = !problem;
+
+      $('selectionType').textContent = o.type === 'text'
+        ? 'Text layer'
+        : o.type === 'image' ? 'Image layer' : 'Checkmark';
+
+      $('selectionPage').textContent = 'Page ' + o.page;
+      $('textControls').hidden = o.type !== 'text';
+      $('imageControls').hidden = o.type !== 'image';
+      $('colorControls').hidden = o.type === 'image';
+
+      const set = (id,value) => {
+        if (document.activeElement !== $(id)) $(id).value = value;
+      };
+
+      if (o.type === 'text') {
+        set('textValue',o.text);
+        set('fontSize',o.size);
+        $('dockSize').textContent = Math.round(o.size) + ' pt';
+        $('boldButton').setAttribute('aria-pressed',String(o.bold));
+        $('dockBold').setAttribute('aria-pressed',String(o.bold));
+
+        $$('[data-align]').forEach(b => {
+          b.setAttribute('aria-pressed',String(b.dataset.align === o.align));
+        });
+
+        const missing = missingGlyphs(o.text);
+        const v = S.meta.get(o.page)?.viewport;
+
+        const issue = missing.length
+          ? 'This font does not include: '
+            + missing.slice(0,6).join(' ')
+            + '. Please replace these characters.'
+          : o.h > (v?.height || Infinity)
+            ? 'This text is taller than the page. Reduce its size or shorten it.'
+            : '';
+
+        $('textError').textContent = issue;
+        $('textError').hidden = !issue;
+      }
+
+      if (o.type === 'image') {
+        $('imageName').textContent = assetFor(o.assetId)?.name || 'Image';
+      } else {
+        set('customColor',o.color);
+        $$('[data-color]').forEach(b => {
+          b.setAttribute(
+            'aria-pressed',
+            String(b.dataset.color.toLowerCase() === o.color.toLowerCase())
+          );
+        });
+      }
+
+      set('overlayWidth',Math.round(o.w));
+      $('overlayWidth').max = Math.floor(
+        S.meta.get(o.page)?.viewport.width || 2000
+      );
+
+      set('opacityInput',Math.round(o.opacity * 100));
+      $('opacityLabel').value = Math.round(o.opacity * 100) + '%';
+    }
+
+    function select(id,showPanel=false) {
+      if (S.busy) return;
+      endEdit();
+      flush();
+
+      S.selected = id;
+      S.tool = 'select';
+      updateToolUI();
+      drawOverlays();
+      refreshInspector();
+
+      if (showPanel && matchMedia('(max-width:900px)').matches) {
+        togglePanel('inspectorPanel',true);
+      }
+    }
+
+    function setTool(tool,keepText=false) {
+      endEdit();
+      flush();
+      S.tool = tool;
+      if (!keepText) S.nextText = '';
+
+      if (tool !== 'select') {
+        S.selected = null;
+        drawOverlays();
+        refreshInspector();
+        if (smallScreen()) togglePanel('inspectorPanel',false);
+      }
+
+      updateToolUI();
+    }
+
+    function updateToolUI() {
+      $$('button[data-tool]').forEach(b => {
+        b.setAttribute('aria-pressed',String(
+          b.dataset.tool === S.tool && !(S.tool === 'text' && S.nextText)
+        ));
+      });
+
+      const signing = S.tool === 'image'
+        && assetFor(S.pendingAsset)?.name === 'Drawn signature';
+
+      $('dateButton').setAttribute(
+        'aria-pressed',
+        String(S.tool === 'text' && !!S.nextText)
+      );
+      $('signatureButton').setAttribute('aria-pressed',String(signing));
+      $('imageTool').setAttribute(
+        'aria-pressed',
+        String(S.tool === 'image' && !signing)
+      );
+      $('ghost').hidden = true;
+      $('pageSurface').dataset.tool = S.tool;
+
+      refreshHint();
+
+      renderAssets();
+    }
+
+    function place(x,y,width=200) {
+      if (S.busy || !S.pdf) return;
+      endEdit();
+      flush();
+
+      let o;
+
+      if (S.tool === 'text') {
+        o = {
+          id:uid(),
+          type:'text',
+          page:S.page,
+          x,y,
+          w:width,
+          h:20,
+          text:S.nextText || '',
+          ...defaultStyle,
+          align:'left',
+          opacity:1
+        };
+      } else if (S.tool === 'tick') {
+        o = {
+          id:uid(),
+          type:'tick',
+          page:S.page,
+          x,y,
+          w:18,
+          h:18,
+          color:defaultStyle.color,
+          opacity:1
+        };
+      } else if (S.tool === 'image' && assetFor(S.pendingAsset)) {
+        const a = assetFor(S.pendingAsset);
+        const w = Math.min(170,S.meta.get(S.page).viewport.width * .4);
+
+        o = {
+          id:uid(),
+          type:'image',
+          page:S.page,
+          x,y,w,
+          h:w * a.height / a.width,
+          assetId:a.id,
+          opacity:1
+        };
+      } else {
+        S.selected = null;
+        drawOverlays();
+        refreshInspector();
+        return;
+      }
+
+      fitOverlay(o);
+      S.overlays.push(o);
+      S.selected = o.id;
+      setTool('select');
+      // An empty box becomes part of the history once it has text in it.
+      if (o.type !== 'text' || o.text) commit();
+      drawOverlays(o.id);
+      refreshInspector();
+
+      if (o.type === 'text' && o.text !== localDate()) startEdit(o.id,true);
+    }
+
+    function changeSelected(patch,debounced=false) {
+      const o = current();
+      if (!o || S.busy) return;
+
+      Object.assign(o,patch);
+      fitOverlay(o);
+      rememberStyle(o);
+      drawOverlays();
+      refreshInspector();
+
+      if (debounced) queueCommit();
+      else commit();
+    }
+
+    function removeSelected() {
+      endEdit();
+      if (!current() || S.busy) return;
+      flush();
+
+      S.overlays = S.overlays.filter(o => o.id !== S.selected);
+      S.selected = null;
+      commit();
+      drawOverlays();
+      refreshInspector();
+    }
+
+    function duplicateSelected() {
+      endEdit();
+      const old = current();
+      if (!old || S.busy) return;
+      flush();
+
+      const o = {
+        ...clone(old),
+        id:uid(),
+        x:old.x + 14,
+        y:old.y + 18
+      };
+
+      fitOverlay(o);
+      S.overlays.push(o);
+      S.selected = o.id;
+      commit();
+      drawOverlays(o.id);
+      refreshInspector();
+    }
+
+    function pagePoint(event) {
+      const r = $('pageSurface').getBoundingClientRect();
+      return {
+        x:(event.clientX - r.left) / S.scale,
+        y:(event.clientY - r.top) / S.scale
+      };
+    }
+
+    $('pageSurface').addEventListener('pointerdown',e => {
+      if (S.busy || drag) return;
+
+      if (e.target.closest('#inlineText,#selectionBar')) {
+        skipPageClick = true;
+        return;
+      }
+
+      const node = e.target.closest('.overlay');
+      skipPageClick = !!node;
+      if (!node || e.button) return;
+
+      e.preventDefault();
+      if (editId !== node.dataset.overlay) endEdit();
+      flush();
+
+      const o = S.overlays.find(v => v.id === node.dataset.overlay);
+      const again = S.selected === o.id;
+      S.selected = o.id;
+      S.tool = 'select';
+      updateToolUI();
+
+      drag = {
+        id:o.id,
+        pointer:e.pointerId,
+        again,
+        moved:false,
+        startX:e.clientX,
+        startY:e.clientY,
+        start:pagePoint(e),
+        before:clone(o),
+        resize:e.target.classList.contains('resize-handle')
+      };
+
+      $('pageSurface').setPointerCapture(e.pointerId);
+      drawOverlays();
+      refreshInspector();
+    });
+
+    $('pageSurface').addEventListener('pointermove',e => {
+      if (!drag || drag.pointer !== e.pointerId) return;
+      e.preventDefault();
+
+      // A slightly shaky press is still a press, not a move.
+      if (!drag.moved) {
+        const travel = Math.hypot(
+          e.clientX - drag.startX,
+          e.clientY - drag.startY
+        );
+        if (travel < (e.pointerType === 'mouse' ? 3 : 8)) return;
+        drag.moved = true;
+      }
+
+      const o = S.overlays.find(v => v.id === drag.id);
+      const p = pagePoint(e);
+      const dx = p.x - drag.start.x;
+      const dy = p.y - drag.start.y;
+
+      if (drag.resize) {
+        const before = drag.before;
+        o.w = Math.max(16,before.w + dx);
+
+        if (o.type !== 'text') {
+          o.h = o.w * before.h / before.w;
+        }
+      } else {
+        o.x = drag.before.x + dx;
+        o.y = drag.before.y + dy;
+      }
+
+      fitOverlay(o);
+      drawOverlays();
+      refreshInspector();
+    });
+
+    function stopDrag(e,cancel=false) {
+      if (!drag || e.pointerId !== drag.pointer) return;
+
+      const {id,moved,again,resize} = drag;
+
+      if (cancel) {
+        const index = S.overlays.findIndex(o => o.id === drag.id);
+        S.overlays[index] = drag.before;
+      }
+
+      drag = null;
+
+      if ($('pageSurface').hasPointerCapture(e.pointerId)) {
+        $('pageSurface').releasePointerCapture(e.pointerId);
+      }
+
+      if (cancel) skipPageClick = false;
+      else if (moved) commit();
+
+      drawOverlays();
+      refreshInspector();
+
+      // Pressing selected text again edits it. A double-click ends here too.
+      if (!cancel && !moved && !resize && again) startEdit(id);
+    }
+
+    $('pageSurface').addEventListener('pointerup',e => stopDrag(e));
+    $('pageSurface').addEventListener('pointercancel',e => stopDrag(e,true));
+
+    $('pageSurface').addEventListener('click',e => {
+      if (skipPageClick) {
+        skipPageClick = false;
+        return;
+      }
+
+      if (
+        S.busy
+        || e.target.closest('.overlay,.hotspot,#inlineText,#selectionBar')
+      ) return;
+
+      const p = pagePoint(e);
+      const off = placeOffset();
+      place(p.x - off.x,p.y - off.y);
+    });
+
+    $('overlayLayer').addEventListener('keydown',e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const node = e.target.closest('.overlay');
+        if (node) {
+          e.preventDefault();
+          const o = S.overlays.find(v => v.id === node.dataset.overlay);
+          if (o?.type === 'text') startEdit(o.id);
+          else select(node.dataset.overlay,true);
+        }
+      }
+    });
+
+    // Text is edited on the page itself, or in a dock above the keyboard on
+    // small screens. Overlay nodes are kept between draws, so a press, a drag
+    // or a double-click always finishes on the element it started on.
+
+    const overlayNodes = new Map();
+    let editId = null;
+    let docked = false;
+    let editStarted = 0;
+    let layerKey = '';
+    let hotspotKey = '';
+
+    const smallScreen = () => matchMedia('(max-width:900px)').matches;
+    const touchFirst = () => matchMedia('(pointer:coarse)').matches;
+
+    const cleanText = value => value
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+      .normalize('NFC');
+
+    function createOverlayNode(id) {
+      const el = document.createElement('div');
+      el.className = 'overlay';
+      el.dataset.overlay = id;
+      el.tabIndex = 0;
+      el.setAttribute('role','button');
+      el.addEventListener('animationend',() => el.classList.remove('land'));
+
+      const handle = document.createElement('span');
+      handle.className = 'resize-handle';
+      handle.setAttribute('aria-hidden','true');
+      el.append(handle);
+      return el;
+    }
+
+    function startEdit(id,selectAll=false) {
+      const o = S.overlays.find(v => v.id === id);
+      if (!o || o.type !== 'text' || S.busy) return;
+
+      if (editId === id) {
+        $(docked ? 'dockText' : 'inlineText').focus({preventScroll:true});
+        return;
+      }
+
+      endEdit();
+      flush();
+
+      S.selected = id;
+      S.tool = 'select';
+      editId = id;
+      docked = smallScreen();
+      editStarted = performance.now();
+
+      if (docked) {
+        togglePanel('pagesPanel',false);
+        togglePanel('inspectorPanel',false);
+      }
+
+      const box = $(docked ? 'dockText' : 'inlineText');
+      box.value = o.text;
+      $('editDock').hidden = !docked;
+      $('inlineText').hidden = docked;
+      document.body.classList.toggle('is-typing',docked);
+
+      updateToolUI();
+      drawOverlays();
+      refreshInspector();
+
+      // Focus inside the tap itself, or phones will not raise the keyboard.
+      box.focus({preventScroll:true});
+      if (selectAll) box.select();
+      else box.setSelectionRange(box.value.length,box.value.length);
+
+      placeDock();
+    }
+
+    function endEdit() {
+      if (!editId) return;
+
+      const id = editId;
+      editId = null;
+      $('inlineText').hidden = true;
+      $('editDock').hidden = true;
+      $('desk').style.paddingBottom = '';
+      document.body.classList.remove('is-typing');
+
+      const o = S.overlays.find(v => v.id === id);
+
+      if (o && !o.text.trim()) {
+        S.overlays = S.overlays.filter(v => v.id !== id);
+        if (S.selected === id) S.selected = null;
+      }
+
+      commit();
+      drawOverlays();
+      refreshInspector();
+    }
+
+    function reveal(limit) {
+      const node = overlayNodes.get(S.selected);
+      if (!node) return;
+
+      const desk = $('desk');
+      const area = desk.getBoundingClientRect();
+      desk.style.paddingBottom = Math.max(40,area.bottom - limit + 40) + 'px';
+
+      const box = node.getBoundingClientRect();
+      const low = Math.min(area.bottom,limit) - 18;
+      const high = area.top + 18;
+
+      if (box.bottom > low) desk.scrollTop += box.bottom - low;
+      else if (box.top < high) desk.scrollTop -= high - box.top;
+    }
+
+    function placeDock() {
+      if (!editId || !docked) return;
+
+      const vv = window.visualViewport;
+      const inset = vv
+        ? Math.max(0,window.innerHeight - vv.height - vv.offsetTop)
+        : 0;
+
+      $('editDock').style.bottom = inset + 'px';
+      reveal($('editDock').getBoundingClientRect().top);
+    }
+
+    function layoutSelection() {
+      const o = current();
+      const visible = !!o && o.page === S.page;
+      const bar = $('selectionBar');
+
+      if (visible && editId && !docked) {
+        const box = $('inlineText');
+        const fm = metrics[o.bold ? 'bold' : 'regular'];
+        const px = o.size * S.scale;
+        const font = Math.max(16,px); // Below 16px, iOS zooms the whole page.
+        const k = px / font;
+        const lead = px * (
+          1.38 - (fm.ascent + Math.abs(fm.descent)) / fm.unitsPerEm
+        ) / 2;
+
+        Object.assign(box.style,{
+          left:o.x * S.scale + 'px',
+          top:o.y * S.scale - lead + 'px',
+          width:(o.w * S.scale + .5) / k + 'px',
+          height:(o.h * S.scale + lead * 2) / k + 1 + 'px',
+          transform:'scale(' + k + ')',
+          fontSize:font + 'px',
+          fontWeight:o.bold ? 700 : 400,
+          textAlign:o.align,
+          color:o.color
+        });
+
+        if (box.scrollHeight > box.clientHeight) {
+          box.style.height = box.scrollHeight + 'px';
+        }
+      }
+
+      bar.hidden = !visible
+        || S.tool !== 'select'
+        || !!drag?.moved
+        || (!!editId && docked);
+
+      if (bar.hidden) return;
+
+      const isText = o.type === 'text';
+      $('barEdit').hidden = !isText || !!editId;
+      $('barSize').hidden = !isText;
+      $('barSize').textContent = Math.round(o.size || 0);
+
+      const top = o.y * S.scale - bar.offsetHeight - 10;
+      const room = $('pageSurface').clientWidth - bar.offsetWidth;
+
+      const below = (o.y + o.h) * S.scale + 12;
+      const left = clamp(
+        (o.x + o.w / 2) * S.scale - bar.offsetWidth / 2,
+        0,
+        Math.max(0,room)
+      );
+
+      // Keep the bar off neighbouring additions, so they stay clickable.
+      const covers = y => S.overlays.some(n =>
+        n.page === S.page &&
+        n.id !== o.id &&
+        n.x * S.scale < left + bar.offsetWidth &&
+        (n.x + n.w) * S.scale > left &&
+        n.y * S.scale < y + bar.offsetHeight &&
+        (n.y + n.h) * S.scale > y
+      );
+
+      bar.style.left = left + 'px';
+      bar.style.top = (
+        top < 0 || (covers(top) && !covers(below)) ? below : top
+      ) + 'px';
+    }
+
+    function refreshHint() {
+      const o = current();
+      const touch = touchFirst();
+      const press = touch ? 'Tap' : 'Click';
+
+      $('toolHint').textContent = editId
+        ? 'Editing. Press Esc or click away when you’re done.'
+        : S.tool === 'text'
+          ? (S.nextText
+            ? press + ' the page to place the date.'
+            : press + ' the page where your text should go.')
+          : S.tool === 'image'
+            ? press + ' the page to place your image.'
+            : S.tool === 'tick'
+              ? press + ' a checkbox to add a tick.'
+              : o?.type === 'text'
+                ? (touch
+                  ? 'Tap the text again to edit it. Drag to move.'
+                  : 'Double-click to edit. Drag to move. Pull the corner to resize.')
+                : o
+                  ? 'Drag to move. Pull the corner to resize.'
+                  : press + ' an addition to select it, or pick a tool.';
+    }
+
+    function resizeBy(step) {
+      const o = current();
+      if (!o) return;
+
+      if (o.type === 'text') {
+        changeSelected({size:clamp(Math.round(o.size) + step,6,144)},true);
+      } else {
+        const k = step > 0 ? 1.1 : 1 / 1.1;
+        changeSelected({w:o.w * k,h:o.h * k},true);
+      }
+    }
+
+    // Center new ink on the pointer, so it lands where the person aimed.
+    const placeOffset = () => S.tool === 'tick'
+      ? {x:9,y:9}
+      : {x:0,y:S.tool === 'text' ? defaultStyle.size * .68 : 0};
+
+    function moveGhost(e) {
+      const ghost = $('ghost');
+      const armed = e.pointerType === 'mouse'
+        && !S.busy
+        && !drag
+        && S.tool !== 'select'
+        && !e.target.closest('.overlay,.hotspot');
+
+      ghost.hidden = !armed;
+      if (!armed) return;
+
+      const asset = S.tool === 'image' && assetFor(S.pendingAsset);
+      const key = [S.tool,S.nextText,S.pendingAsset,S.scale].join('|');
+
+      if (ghost.dataset.key !== key) {
+        ghost.dataset.key = key;
+        const w = asset
+          ? Math.min(170,S.meta.get(S.page).viewport.width * .4)
+          : 0;
+
+        ghost.textContent = asset
+          ? ''
+          : S.tool === 'tick' ? '✓' : (S.nextText || 'Type here');
+
+        Object.assign(ghost.style,{
+          width:asset ? w * S.scale + 'px' : 'auto',
+          height:asset ? w * asset.height / asset.width * S.scale + 'px' : 'auto',
+          backgroundImage:asset ? 'url("' + asset.data + '")' : 'none',
+          fontSize:(S.tool === 'tick' ? 16 : defaultStyle.size) * S.scale + 'px',
+          fontWeight:defaultStyle.bold ? 700 : 400,
+          color:defaultStyle.color
+        });
+      }
+
+      const p = pagePoint(e);
+      const off = placeOffset();
+      ghost.style.left = (p.x - off.x) * S.scale + 'px';
+      ghost.style.top = (p.y - off.y) * S.scale + 'px';
+    }
+
+    $('pageSurface').addEventListener('pointermove',moveGhost);
+    $('pageSurface').addEventListener('pointerleave',() => {
+      $('ghost').hidden = true;
+    });
+
+    ['inlineText','dockText'].forEach(id => {
+      $(id).addEventListener('input',e => {
+        if (editId) changeSelected({text:cleanText(e.target.value)},true);
+      });
+
+      $(id).addEventListener('keydown',e => {
+        if (e.isComposing) return;
+
+        if (
+          e.key === 'Escape'
+          || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          const node = overlayNodes.get(editId);
+          endEdit();
+          if (node?.isConnected) node.focus({preventScroll:true});
+        }
+      });
+    });
+
+    $('inlineText').addEventListener('blur',endEdit);
+
+    // Formatting buttons must not take focus away from the text being typed.
+    ['selectionBar','editDock'].forEach(id => {
+      $(id).addEventListener('mousedown',e => {
+        if (!e.target.closest('textarea')) e.preventDefault();
+      });
+    });
+
+    // The tap that opens the dock must not also press a button inside it.
+    $('editDock').addEventListener('click',e => {
+      if (performance.now() - editStarted < 350) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },true);
+
+    $('barEdit').addEventListener('click',() => startEdit(S.selected));
+    $('barDuplicate').addEventListener('click',duplicateSelected);
+    $('barMore').addEventListener('click',() => {
+      togglePanel('inspectorPanel',true);
+      if (matchMedia('(max-width:620px)').matches) {
+        reveal($('inspectorPanel').getBoundingClientRect().top);
+      }
+    });
+
+    ['barDelete','dockDelete'].forEach(id => {
+      $(id).addEventListener('click',removeSelected);
+    });
+
+    ['barSmaller','dockSmaller'].forEach(id => {
+      $(id).addEventListener('click',() => resizeBy(-1));
+    });
+
+    ['barLarger','dockLarger'].forEach(id => {
+      $(id).addEventListener('click',() => resizeBy(1));
+    });
+
+    $('dockDone').addEventListener('click',endEdit);
+    $('dockBold').addEventListener('click',() => {
+      changeSelected({bold:!current()?.bold});
+    });
+
+    $('desk').addEventListener('click',e => {
+      if (e.target.closest('#pageSurface') || S.busy) return;
+      endEdit();
+      if (S.selected) select(null);
+    });
+
+    window.visualViewport?.addEventListener('resize',placeDock);
+    window.visualViewport?.addEventListener('scroll',placeDock);
+
+    // Number fields apply as they are typed, once the value is usable.
+    $('fontSize').addEventListener('input',e => {
+      const n = Number(e.target.value);
+      if (n >= 6 && n <= 144) changeSelected({size:n},true);
+    });
+
+    $('overlayWidth').addEventListener('input',e => {
+      const o = current();
+      const n = Number(e.target.value);
+      if (!o || n < 16 || n > Number(e.target.max)) return;
+      changeSelected(o.type === 'text' ? {w:n} : {w:n,h:n * o.h / o.w},true);
+    });
+
+    async function renderPage(resetScroll=false) {
+      if (!S.pdf) return;
+
+      const id = ++S.renderId;
+      const epoch = S.epoch;
+
+      if (renderTask) {
+        renderTask.cancel();
+        try { await renderTask.promise; } catch {}
+        renderTask = null;
+      }
+
+      const meta = await getPageMeta(S.page);
+      if (id !== S.renderId || epoch !== S.epoch) return;
+
+      $('annotationNotice').hidden = !meta.blockers.length;
+
+      const available = Math.max(
+        160,
+        $('desk').clientWidth
+          - (matchMedia('(max-width:620px)').matches ? 28 : 56)
+      );
+
+      S.scale = S.zoom === 'fit'
+        ? Math.min(1.25,available / meta.viewport.width)
+        : Number(S.zoom);
+
+      const viewport = meta.page.getViewport({scale:S.scale});
+      const surface = $('pageSurface');
+
+      surface.style.width = viewport.width + 'px';
+      surface.style.height = viewport.height + 'px';
+
+      const canvas = $('pdfCanvas');
+
+      const ratio = Math.min(
+        window.devicePixelRatio || 1,
+        2,
+        Math.sqrt(14000000 / (viewport.width * viewport.height))
+      );
+
+      canvas.width = Math.ceil(viewport.width * ratio);
+      canvas.height = Math.ceil(viewport.height * ratio);
+
+      drawOverlays();
+
+      renderTask = meta.page.render({
+        canvasContext:canvas.getContext('2d'),
+        viewport,
+        transform:[ratio,0,0,ratio,0,0],
+        annotationMode:pdfjs.AnnotationMode.ENABLE
+      });
+
+      try {
+        await renderTask.promise;
+      } catch (e) {
+        if (e.name !== 'RenderingCancelledException') throw e;
+      }
+
+      if (id !== S.renderId || epoch !== S.epoch) return;
+
+      $('pageCaption').textContent =
+        'Page ' + String(S.page).padStart(2,'0')
+        + ' of ' + String(S.pdf.numPages).padStart(2,'0');
+
+      $('pageDimensions').textContent =
+        Math.round(meta.viewport.width)
+        + ' × '
+        + Math.round(meta.viewport.height)
+        + ' pt';
+
+      $('pageInput').value = S.page;
+      $('pageInput').max = S.pdf.numPages;
+      $('pageTotal').textContent = '/ ' + S.pdf.numPages;
+      $('zoomSelect').value = S.zoom;
+
+      $$('.thumb').forEach(el => {
+        el.setAttribute(
+          'aria-current',
+          Number(el.dataset.page) === S.page ? 'page' : 'false'
+        );
+      });
+
+      if (resetScroll) {
+        $('desk').scrollTop = 0;
+        $('desk').scrollLeft = 0;
+      }
+
+      refreshControls();
+      refreshInspector();
+    }
+
+    async function goPage(n,clearSelection=true) {
+      if (!S.pdf || S.busy) return;
+      endEdit();
+      flush();
+
+      n = clamp(Math.round(Number(n) || 1),1,S.pdf.numPages);
+      S.page = n;
+      if (clearSelection) S.selected = null;
+
+      try {
+        await renderPage(true);
+      } catch (e) {
+        notify('This page could not be rendered: ' + e.message,true);
+      }
+    }
+
+    function buildThumbnails() {
+      thumbObserver?.disconnect();
+
+      const epoch = S.epoch;
+      const pdf = S.pdf;
+      const frag = document.createDocumentFragment();
+      let queue = Promise.resolve();
+
+      for (let n=1; n<=pdf.numPages; n++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'thumb';
+        button.dataset.page = n;
+        button.setAttribute('aria-label','Go to page ' + n);
+
+        const preview = document.createElement('div');
+        preview.className = 'thumb-preview';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 112;
+        canvas.height = 159;
+        preview.append(canvas);
+
+        const label = document.createElement('span');
+        label.className = 'thumb-number';
+
+        const number = document.createElement('span');
+        number.textContent = String(n).padStart(2,'0');
+
+        const dot = document.createElement('span');
+        dot.className = 'thumb-dot';
+        dot.hidden = true;
+
+        label.append(number,dot);
+        button.append(preview,label);
+
+        button.addEventListener('click',() => {
+          goPage(n);
+          if (matchMedia('(max-width:620px)').matches) {
+            togglePanel('pagesPanel',false);
+          }
+        });
+
+        frag.append(button);
+      }
+
+      $('thumbnailList').replaceChildren(frag);
+
+      thumbObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+
+          const button = entry.target;
+          thumbObserver.unobserve(button);
+
+          queue = queue.then(async () => {
+            if (epoch !== S.epoch) return;
+
+            const page = await pdf.getPage(Number(button.dataset.page));
+            if (epoch !== S.epoch) return;
+
+            const base = page.getViewport({scale:1});
+            const viewport = page.getViewport({scale:112 / base.width});
+            const canvas = button.querySelector('canvas');
+
+            button.querySelector('.thumb-preview').style.aspectRatio =
+              String(base.width / base.height);
+
+            canvas.width = Math.ceil(viewport.width * 1.5);
+            canvas.height = Math.ceil(viewport.height * 1.5);
+
+            await page.render({
+              canvasContext:canvas.getContext('2d'),
+              viewport,
+              transform:[1.5,0,0,1.5,0,0],
+              annotationMode:pdfjs.AnnotationMode.ENABLE
+            }).promise;
+          }).catch(() => {});
+        });
+      },{
+        root:$('thumbnailList'),
+        rootMargin:'150px'
+      });
+
+      $$('.thumb').forEach(el => thumbObserver.observe(el));
+    }
+
+    function inspectSource(doc) {
+      const {PDFName,PDFDict,PDFNull} = PDFLib;
+
+      if (doc.isEncrypted) {
+        throw new Error(
+          'Encrypted PDFs are not supported. Use an unencrypted original that you are authorized to edit.'
+        );
+      }
+
+      const acro = doc.catalog.lookupMaybe(PDFName.of('AcroForm'),PDFDict);
+
+      if (acro?.has(PDFName.of('XFA'))) {
+        throw new Error(
+          'This is an XFA form. Open it in a PDF application that supports XFA.'
+        );
+      }
+
+      const perms = doc.catalog.lookupMaybe(PDFName.of('Perms'),PDFDict);
+
+      if (perms?.has(PDFName.of('DocMDP'))) {
+        throw new Error(
+          'This PDF is certified. Paperwork cannot preserve its certification when saving.'
+        );
+      }
+
+      for (const [,object] of doc.context.enumerateIndirectObjects()) {
+        if (!(object instanceof PDFDict)) continue;
+
+        const ft = object.get(PDFName.of('FT'));
+        const value = object.get(PDFName.of('V'));
+
+        const signed =
+          object.has(PDFName.of('ByteRange')) ||
+          (
+            object.get(PDFName.of('Type'))?.toString() === '/Sig'
+            && object.has(PDFName.of('Contents'))
+          ) ||
+          (
+            ft?.toString() === '/Sig'
+            && value
+            && value !== PDFNull
+          );
+
+        if (signed) {
+          throw new Error(
+            'This PDF contains a digital signature. Editing it here would invalidate that signature. Use the unsigned source.'
+          );
+        }
+      }
+    }
+
+    async function openDocument(bytes,name,options={}) {
+      endEdit();
+      flush();
+      clearTimeout(saveTimer);
+
+      const previous = {...S};
+      let candidate = null;
+      let swapped = false;
+
+      busy(
+        true,
+        'Opening your document…',
+        'Reading the original pages and checking their structure.'
+      );
+
+      try {
+        const original = bytes instanceof Uint8Array
+          ? bytes
+          : new Uint8Array(bytes);
+
+        const check = await PDFLib.PDFDocument.load(original.slice(),{
+          updateMetadata:false,
+          throwOnInvalidObject:true
+        });
+
+        inspectSource(check);
+
+        if (check.getPageCount() > 500) {
+          throw new Error('This workspace supports up to 500 pages per PDF.');
+        }
+
+        if (check.getPageCount() < 1) {
+          throw new Error('This PDF has no pages.');
+        }
+
+        candidate = await pdfjs.getDocument({
+          data:original.slice(),
+          isEvalSupported:false,
+          enableXfa:false,
+          cMapUrl:PDFJS + 'cmaps/',
+          cMapPacked:true,
+          standardFontDataUrl:PDFJS + 'standard_fonts/',
+          wasmUrl:PDFJS + 'wasm/'
+        }).promise;
+
+        const nextPage = clamp(options.page || 1,1,candidate.numPages);
+        const nextOverlays = clone(options.overlays || []);
+        const nextMeta = new Map();
+
+        for (const n of new Set([nextPage,...nextOverlays.map(o => o.page)])) {
+          if (!Number.isInteger(n) || n < 1 || n > candidate.numPages) {
+            throw new Error('This draft contains an invalid page reference.');
+          }
+
+          nextMeta.set(n,await readPageMeta(await candidate.getPage(n)));
+        }
+
+        // Validate a small preview before replacing a working session.
+        const first = nextMeta.get(nextPage);
+        const probe = document.createElement('canvas');
+
+        const probeViewport = first.page.getViewport({
+          scale:Math.min(
+            128 / first.viewport.width,
+            128 / first.viewport.height
+          )
+        });
+
+        probe.width = Math.max(1,Math.ceil(probeViewport.width));
+        probe.height = Math.max(1,Math.ceil(probeViewport.height));
+
+        await first.page.render({
+          canvasContext:probe.getContext('2d'),
+          viewport:probeViewport,
+          annotationMode:pdfjs.AnnotationMode.ENABLE
+        }).promise;
+
+        const old = S.pdf;
+
+        if (renderTask) {
+          renderTask.cancel();
+          try { await renderTask.promise; } catch {}
+          renderTask = null;
+        }
+
+        S.epoch++;
+        S.pdf = candidate;
+        S.bytes = original.slice();
+        S.name = name;
+        S.page = nextPage;
+        S.meta = nextMeta;
+        swapped = true;
+
+        S.demo = !!options.demo;
+        S.overlays = nextOverlays;
+        S.assets = clone(options.assets || []);
+        S.selected = options.selected || null;
+        S.autoSave = !!options.autoSave;
+        S.dirty = false;
+        S.revision = 0;
+        S.savedRevision = S.autoSave ? 0 : -1;
+        S.zoom = 'fit';
+        S.pendingAsset = null;
+        S.pendingPoint = null;
+
+        S.overlays.forEach(fitOverlay);
+
+        S.history = [{
+          data:JSON.stringify(S.overlays),
+          selected:S.selected,
+          page:S.page
+        }];
+
+        S.cursor = 0;
+
+        syncDocumentLabel();
+        buildThumbnails();
+        setTool('select');
+        await renderPage(true);
+        status();
+
+        if (old) old.destroy().catch(() => {});
+
+        togglePanel('pagesPanel',false);
+        togglePanel('inspectorPanel',false);
+        return true;
+      } catch (e) {
+        if (swapped) {
+          if (renderTask) {
+            renderTask.cancel();
+            try { await renderTask.promise; } catch {}
+            renderTask = null;
+          }
+
+          const epoch = S.epoch + 1;
+
+          Object.assign(S,previous,{
+            epoch,
+            renderId:S.renderId + 1
+          });
+
+          if (S.pdf) {
+            syncDocumentLabel();
+            buildThumbnails();
+            updateToolUI();
+            try { await renderPage(true); } catch {}
+            status();
+          }
+        }
+
+        if (candidate && candidate !== S.pdf) {
+          candidate.destroy().catch(() => {});
+        }
+
+        const message = /encrypt|password/i.test(e.message)
+          ? 'Encrypted PDFs are not supported. Use an unencrypted original that you are authorized to edit.'
+          : e.message;
+
+        notify(
+          message || 'The PDF could not be opened. Your current document is unchanged.',
+          true
+        );
+
+        scheduleSave();
+        return false;
+      } finally {
+        busy(false);
+      }
+    }
+
+    function syncDocumentLabel() {
+      $('documentName').textContent = S.name;
+      $('documentName').title = S.name;
+      $('demoBadge').hidden = !S.demo;
+
+      $('pageCountLabel').textContent = String(S.pdf.numPages).padStart(2,'0');
+
+      $('documentSize').textContent = S.bytes.byteLength > 1024 * 1024
+        ? (S.bytes.byteLength / 1024 / 1024).toFixed(1) + ' MB'
+        : Math.ceil(S.bytes.byteLength / 1024) + ' KB';
+    }
+
+    function allowReplace() {
+      flush();
+
+      return !S.dirty
+        || (S.autoSave && S.savedRevision === S.revision)
+        || confirm(
+          'Open another document? Unsaved work in this session will be replaced.'
+        );
+    }
+
+    async function openFile(file) {
+      if (!file || S.busy || !allowReplace()) return;
+
+      if (file.size > MAX_PDF) {
+        notify('Please choose a PDF smaller than 50 MB.',true);
+        return;
+      }
+
+      busy(true,'Reading your PDF…');
+
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+
+        if (!new TextDecoder().decode(bytes.slice(0,1024)).includes('%PDF-')) {
+          notify('That file is not a PDF.',true);
+          return;
+        }
+
+        await openDocument(bytes,file.name);
+      } finally {
+        busy(false);
+      }
+    }
+
+    function renderAssets() {
+      const frag = document.createDocumentFragment();
+      $('emptyAssets').hidden = S.assets.length > 0;
+
+      S.assets.forEach(a => {
+        const button = document.createElement('button');
+        button.type = 'button';
+
+        button.className = 'asset'
+          + (S.tool === 'image' && S.pendingAsset === a.id
+            ? ' is-active'
+            : '');
+
+        button.title = 'Place ' + a.name;
+        button.setAttribute('aria-label','Place ' + a.name);
+
+        const frame = document.createElement('div');
+        frame.className = 'asset-frame';
+
+        const img = document.createElement('img');
+        img.src = a.data;
+        img.alt = a.name;
+
+        frame.append(img);
+        button.append(frame);
+
+        button.addEventListener('click',() => {
+          S.pendingAsset = a.id;
+          setTool('image');
+
+          if (matchMedia('(max-width:620px)').matches) {
+            togglePanel('pagesPanel',false);
+          }
+        });
+
+        frag.append(button);
+      });
+
+      $('assetList').replaceChildren(frag);
+    }
+
+    function readDataURL(blob) {
+      return new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('The image could not be read.'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function addImage(file) {
+      if (!file || !S.pdf || S.busy) return;
+
+      const epoch = S.epoch;
+      const replace = imageReplace;
+      imageReplace = null;
+
+      busy(
+        true,
+        'Preparing your image…',
+        'Keeping its proportions and transparent background.'
+      );
+
+      try {
+        if (file.size > 12 * 1024 * 1024) {
+          throw new Error('Choose a PNG or JPG smaller than 12 MB.');
+        }
+
+        const header = new Uint8Array(await file.slice(0,8).arrayBuffer());
+
+        const png = header[0] === 137
+          && header[1] === 80
+          && header[2] === 78
+          && header[3] === 71;
+
+        const jpg = header[0] === 255
+          && header[1] === 216
+          && header[2] === 255;
+
+        if (!png && !jpg) {
+          throw new Error('Please choose a PNG or JPG image.');
+        }
+
+        const image = new Image();
+        image.src = await readDataURL(file);
+        await image.decode();
+
+        if (image.naturalWidth * image.naturalHeight > 20000000) {
+          throw new Error(
+            'This image is too large. Use an image under 20 megapixels.'
+          );
+        }
+
+        // Normalize EXIF orientation to the previewed pixels, retaining alpha.
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image,0,0);
+
+        const a = {
+          id:uid(),
+          name:file.name,
+          data:canvas.toDataURL('image/png'),
+          width:canvas.width,
+          height:canvas.height
+        };
+
+        if (epoch !== S.epoch) return;
+
+        busy(false);
+        S.assets.push(a);
+        dirty();
+
+        if (replace && S.overlays.some(o => o.id === replace)) {
+          S.selected = replace;
+          const o = current();
+          changeSelected({
+            assetId:a.id,
+            h:o.w * a.height / a.width
+          });
+        } else {
+          S.pendingAsset = a.id;
+          setTool('image');
+          notify('Image ready. Click the page to place it.');
+        }
+
+        renderAssets();
+        scheduleSave();
+        togglePanel('pagesPanel',false);
+      } catch (e) {
+        notify(e.message || 'The image could not be opened.',true);
+      } finally {
+        busy(false);
+      }
+    }
+
+    function openSignature() {
+      if (!S.pdf || S.busy) return;
+      endEdit();
+
+      $('signatureDialog').showModal();
+
+      const canvas = $('signatureCanvas');
+      const ratio = Math.min(devicePixelRatio || 1,2);
+
+      canvas.width = Math.round(canvas.clientWidth * ratio);
+      canvas.height = Math.round(canvas.clientHeight * ratio);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio,ratio);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1B1F24';
+      ctx.fillStyle = '#1B1F24';
+
+      signatureInk = false;
+      $('useSignature').disabled = true;
+    }
+
+    $('signatureCanvas').addEventListener('pointerdown',e => {
+      e.preventDefault();
+
+      const canvas = e.currentTarget;
+      const r = canvas.getBoundingClientRect();
+      const ctx = canvas.getContext('2d');
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+
+      canvas.setPointerCapture(e.pointerId);
+      signatureDrawing = true;
+
+      ctx.beginPath();
+      ctx.arc(x,y,1.1,0,Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+
+      signatureInk = true;
+      $('useSignature').disabled = false;
+    });
+
+    $('signatureCanvas').addEventListener('pointermove',e => {
+      if (!signatureDrawing) return;
+      e.preventDefault();
+
+      const r = e.currentTarget.getBoundingClientRect();
+      const ctx = e.currentTarget.getContext('2d');
+
+      ctx.lineTo(e.clientX - r.left,e.clientY - r.top);
+      ctx.stroke();
+    });
+
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => {
+      $('signatureCanvas').addEventListener(type,() => {
+        signatureDrawing = false;
+      });
+    });
+
+    $('clearSignature').addEventListener('click',() => {
+      const c = $('signatureCanvas');
+      c.getContext('2d').clearRect(0,0,c.width,c.height);
+      signatureInk = false;
+      $('useSignature').disabled = true;
+    });
+
+    $('useSignature').addEventListener('click',() => {
+      if (!signatureInk) return;
+
+      const source = $('signatureCanvas');
+      const ctx = source.getContext('2d');
+      const pixels = ctx.getImageData(0,0,source.width,source.height).data;
+
+      let left = source.width;
+      let top = source.height;
+      let right = 0;
+      let bottom = 0;
+
+      for (let y=0; y<source.height; y++) {
+        for (let x=0; x<source.width; x++) {
+          if (pixels[(y * source.width + x) * 4 + 3]) {
+            left = Math.min(left,x);
+            right = Math.max(right,x);
+            top = Math.min(top,y);
+            bottom = Math.max(bottom,y);
+          }
+        }
+      }
+
+      const margin = 14;
+      const canvas = document.createElement('canvas');
+
+      canvas.width = right - left + 1 + margin * 2;
+      canvas.height = bottom - top + 1 + margin * 2;
+
+      canvas.getContext('2d').drawImage(
+        source,
+        left,top,
+        right - left + 1,
+        bottom - top + 1,
+        margin,margin,
+        right - left + 1,
+        bottom - top + 1
+      );
+
+      const a = {
+        id:uid(),
+        name:'Drawn signature',
+        data:canvas.toDataURL('image/png'),
+        width:canvas.width,
+        height:canvas.height
+      };
+
+      S.assets.push(a);
+      dirty();
+      S.pendingAsset = a.id;
+      setTool('image');
+
+      const point = S.pendingPoint;
+      S.pendingPoint = null;
+      $('signatureDialog').close();
+
+      if (point) {
+        place(point.x,point.y);
+      } else {
+        notify('Signature ready. Click the page to place it.');
+      }
+
+      scheduleSave();
+    });
+
+    async function localDB() {
+      if (db) return db;
+
+      db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open('paperwork-local',1);
+
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore('drafts');
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+
+      return db;
+    }
+
+    async function draftRead() {
+      const database = await localDB();
+
+      return new Promise((resolve,reject) => {
+        const request = database
+          .transaction('drafts','readonly')
+          .objectStore('drafts')
+          .get('current');
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function draftWrite(payload) {
+      const database = await localDB();
+
+      return new Promise((resolve,reject) => {
+        const tx = database.transaction('drafts','readwrite');
+
+        if (payload) {
+          tx.objectStore('drafts').put(payload,'current');
+        } else {
+          tx.objectStore('drafts').delete('current');
+        }
+
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(
+          tx.error || new Error('Storage is unavailable.')
+        );
+      });
+    }
+
+    function scheduleSave() {
+      if (!S.autoSave) return;
+      clearTimeout(saveTimer);
+
+      const epoch = S.epoch;
+
+      saveTimer = setTimeout(() => {
+        if (S.epoch === epoch && S.autoSave) saveDraft(false);
+      },650);
+    }
+
+    async function saveDraft(manual=true) {
+      if (!S.pdf) return;
+      flush();
+      clearTimeout(saveTimer);
+
+      const epoch = S.epoch;
+      const revision = S.revision;
+
+      const payload = {
+        version:1,
+        bytes:S.bytes.slice(),
+        name:S.name,
+        page:S.page,
+        demo:S.demo,
+        overlays:clone(S.overlays),
+        assets:clone(S.assets),
+        savedAt:Date.now()
+      };
+
+      const operation = async () => {
+        try {
+          await draftWrite(payload);
+
+          if (epoch === S.epoch) {
+            S.autoSave = true;
+            S.savedRevision = revision;
+            status();
+          }
+
+          $('resumeDraftButton').hidden = false;
+
+          if (manual) {
+            notify('Draft saved in this browser. Changes will autosave here.');
+          }
+        } catch (e) {
+          if (epoch === S.epoch) {
+            S.autoSave = false;
+            status();
+          }
+
+          notify(
+            'Could not save locally. Browser storage may be full or unavailable. Export a PDF to keep your work.',
+            true
+          );
+        }
+      };
+
+      draftQueue = draftQueue.then(operation,operation);
+      await draftQueue;
+    }
+
+    function validDraft(d) {
+      return d?.version === 1
+        && d.bytes instanceof Uint8Array
+        && Array.isArray(d.overlays)
+        && Array.isArray(d.assets)
+        && d.overlays.length < 10000
+        && d.overlays.every(o =>
+          ['text','image','tick'].includes(o.type)
+          && [o.x,o.y,o.w,o.h,o.page].every(Number.isFinite)
+          && o.page >= 1
+          && o.w > 0
+          && o.h > 0
+          && (
+            o.type !== 'text'
+            || typeof o.text === 'string' && Number.isFinite(o.size)
+          )
+        )
+        && d.assets.every(a =>
+          typeof a.data === 'string'
+          && a.data.startsWith('data:image/png;base64,')
+          && a.width > 0
+          && a.height > 0
+        );
+    }
+
+    $('resumeDraftButton').addEventListener('click',async () => {
+      if (S.busy || !allowReplace()) return;
+      busy(true,'Restoring your local draft…');
+
+      try {
+        const draft = await draftRead();
+
+        if (!validDraft(draft)) {
+          throw new Error('The saved draft is missing or unreadable.');
+        }
+
+        const opened = await openDocument(draft.bytes,draft.name,{
+          ...draft,
+          autoSave:true
+        });
+
+        if (opened) notify('Local draft restored.');
+      } catch (e) {
+        notify(e.message,true);
+      } finally {
+        busy(false);
+      }
+    });
+
+    $('forgetDraftButton').addEventListener('click',async () => {
+      try {
+        S.autoSave = false;
+        clearTimeout(saveTimer);
+        await draftQueue;
+
+        S.autoSave = false;
+        clearTimeout(saveTimer);
+        await draftWrite(null);
+
+        S.savedRevision = -1;
+        status();
+        $('resumeDraftButton').hidden = true;
+        notify('Saved draft deleted. Your current session is still open.');
+      } catch {
+        notify('Browser storage could not be accessed.',true);
+      }
+    });
+
+    async function exportPDF() {
+      if (!S.pdf || S.busy) return;
+      endEdit();
+      flush();
+
+      busy(
+        true,
+        'Finishing your copy…',
+        'Adding your ink to the original PDF pages.'
+      );
+
+      const revision = S.revision;
+      const items = clone(S.overlays);
+
+      try {
+        for (const o of items) {
+          await getPageMeta(o.page);
+          const issue = overlayIssue(o);
+
+          if (issue) {
+            busy(false);
+            await goPage(o.page);
+            select(o.id,true);
+            notify(issue,true);
+            return;
+          }
+        }
+
+        const {
+          PDFDocument,
+          rgb,
+          pushGraphicsState,
+          popGraphicsState,
+          concatTransformationMatrix
+        } = PDFLib;
+
+        // Always reopen the untouched source, never a rasterized reconstruction.
+        const doc = await PDFDocument.load(S.bytes.slice(),{
+          updateMetadata:false,
+          throwOnInvalidObject:true
+        });
+
+        doc.registerFontkit(fontkit);
+
+        const embeddedFonts = {};
+        const embeddedImages = new Map();
+        const pages = doc.getPages();
+
+        const color = hex => rgb(
+          parseInt(hex.slice(1,3),16) / 255,
+          parseInt(hex.slice(3,5),16) / 255,
+          parseInt(hex.slice(5,7),16) / 255
+        );
+
+        for (const o of items) {
+          if (o.type === 'text' && !o.text.trim()) continue;
+
+          const {viewport:v} = await getPageMeta(o.page);
+          const page = pages[o.page - 1];
+
+          // Map three viewport corners back to PDF user space.
+          // This covers CropBox offsets, rotations, and /UserUnit.
+          const p0 = v.convertToPdfPoint(o.x,o.y + o.h);
+          const px = v.convertToPdfPoint(o.x + o.w,o.y + o.h);
+          const py = v.convertToPdfPoint(o.x,o.y);
+
+          page.pushOperators(
+            pushGraphicsState(),
+            concatTransformationMatrix(
+              (px[0] - p0[0]) / o.w,
+              (px[1] - p0[1]) / o.w,
+              (py[0] - p0[0]) / o.h,
+              (py[1] - p0[1]) / o.h,
+              p0[0],
+              p0[1]
+            )
+          );
+
+          if (o.type === 'image') {
+            if (!embeddedImages.has(o.assetId)) {
+              const a = assetFor(o.assetId);
+
+              if (!a) {
+                throw new Error(
+                  'An image is missing from this draft. Please add it again.'
+                );
+              }
+
+              embeddedImages.set(o.assetId,await doc.embedPng(a.data));
+            }
+
+            page.drawImage(embeddedImages.get(o.assetId),{
+              x:0,
+              y:0,
+              width:o.w,
+              height:o.h,
+              opacity:o.opacity
+            });
+          } else if (o.type === 'tick') {
+            const common = {
+              thickness:o.w * .095,
+              color:color(o.color),
+              opacity:o.opacity,
+              lineCap:PDFLib.LineCapStyle.Round
+            };
+
+            page.drawLine({
+              start:{x:o.w * .13,y:o.h * .47},
+              end:{x:o.w * .4,y:o.h * .21},
+              ...common
+            });
+
+            page.drawLine({
+              start:{x:o.w * .4,y:o.h * .21},
+              end:{x:o.w * .89,y:o.h * .82},
+              ...common
+            });
+          } else {
+            const key = o.bold ? 'bold' : 'regular';
+
+            if (!embeddedFonts[key]) {
+              embeddedFonts[key] = await doc.embedFont(fontBytes[key],{
+                subset:true,
+                features:{kern:false,liga:false}
+              });
+            }
+
+            const font = embeddedFonts[key];
+            const layout = textLayout(o);
+
+            layout.lines.forEach((line,i) => {
+              if (!line) return;
+
+              const width = font.widthOfTextAtSize(line,o.size);
+              const x = o.align === 'center'
+                ? (o.w - width) / 2
+                : o.align === 'right' ? o.w - width : 0;
+
+              page.drawText(line,{
+                x,
+                y:o.h - layout.ascent - i * layout.lineHeight,
+                size:o.size,
+                font,
+                color:color(o.color),
+                opacity:o.opacity
+              });
+            });
+          }
+
+          page.pushOperators(popGraphicsState());
+        }
+
+        // Do not call getForm(), flatten(), copyPages(), or regenerate
+        // source field appearances. Original objects remain in place.
+        const hasAdditions = items.some(o =>
+          o.type !== 'text' || o.text.trim()
+        );
+
+        const bytes = hasAdditions
+          ? await doc.save({
+            updateFieldAppearances:false,
+            addDefaultPage:false
+          })
+          : S.bytes.slice();
+
+        const verified = await PDFDocument.load(bytes,{
+          updateMetadata:false
+        });
+
+        if (verified.getPageCount() !== pages.length) {
+          throw new Error('Page validation failed. No copy was downloaded.');
+        }
+
+        const boxNames = [
+          'MediaBox','CropBox','BleedBox','TrimBox',
+          'ArtBox','Rotate','UserUnit'
+        ];
+
+        verified.getPages().forEach((page,i) => {
+          boxNames.forEach(key => {
+            const n = PDFLib.PDFName.of(key);
+
+            const before =
+              pages[i].node.getInheritableAttribute(n)
+              || pages[i].node.get(n);
+
+            const after =
+              page.node.getInheritableAttribute(n)
+              || page.node.get(n);
+
+            if (String(before) !== String(after)) {
+              throw new Error(
+                'Page geometry validation failed. No copy was downloaded.'
+              );
+            }
+          });
+        });
+
+        const url = URL.createObjectURL(
+          new Blob([bytes],{type:'application/pdf'})
+        );
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = S.name.replace(/\.pdf$/i,'') + '-filled.pdf';
+        document.body.append(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url),60000);
+
+        if (S.revision === revision) S.dirty = false;
+        status();
+        notify('Your filled PDF is ready. The original file is unchanged.');
+      } catch (e) {
+        console.error(e);
+        notify('Export failed: ' + e.message,true);
+      } finally {
+        busy(false);
+      }
+    }
+
+    async function makeSample() {
+      const {PDFDocument,StandardFonts,rgb} = PDFLib;
+      const doc = await PDFDocument.create();
+
+      const sans = await doc.embedFont(StandardFonts.Helvetica);
+      const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const serif = await doc.embedFont(StandardFonts.TimesRoman);
+
+      const W = 595.28;
+      const H = 841.89;
+      const ink = rgb(.105,.12,.115);
+      const muted = rgb(.49,.51,.46);
+      const rule = rgb(.82,.83,.78);
+      const green = rgb(.23,.37,.28);
+
+      const draw = (
+        page,text,x,y,size=10,font=sans,col=ink
+      ) => page.drawText(text,{
+        x,
+        y:H - y,
+        size,
+        font,
+        color:col
+      });
+
+      const line = (page,x,y,w) => page.drawLine({
+        start:{x,y:H - y},
+        end:{x:x + w,y:H - y},
+        thickness:.65,
+        color:rule
+      });
+
+      for (let n=1; n<=2; n++) {
+        const p = doc.addPage([W,H]);
+
+        p.drawRectangle({
+          x:48,
+          y:H - 58,
+          width:22,
+          height:22,
+          color:green
+        });
+
+        draw(p,'m',53,52,19,serif,rgb(1,1,1));
+        draw(p,'MORROW STUDIO',80,47,10,bold);
+        draw(p,'GOOD WORK STARTS HERE',80,60,6.8,sans,muted);
+        draw(p,'CLIENT SERVICES / 2026',421,50,7,sans,muted);
+        line(p,48,80,499);
+
+        draw(
+          p,
+          n === 1 ? 'Project intake' : 'A little more context.',
+          48,127,34,serif
+        );
+
+        draw(
+          p,
+          n === 1
+            ? 'Tell us a little about yourself. We will take it from here.'
+            : 'The details that help us see the bigger picture.',
+          48,150,10,sans,muted
+        );
+
+        if (n === 1) {
+          draw(p,'01 / THE ESSENTIALS',48,192,8,bold,green);
+          draw(p,'Full name',48,221,9,sans,muted);
+          draw(p,'Company / organisation',315,221,9,sans,muted);
+          line(p,48,260,225);
+          line(p,315,260,232);
+
+          draw(p,'Email address',48,291,9,sans,muted);
+          draw(p,'Phone number',315,291,9,sans,muted);
+          line(p,48,329,225);
+          line(p,315,329,232);
+
+          draw(p,'02 / YOUR NEXT CHAPTER',48,383,8,bold,green);
+          draw(p,'What are you working on?',48,414,9,sans,muted);
+          line(p,48,457,499);
+          line(p,48,488,499);
+
+          draw(p,'Services you are interested in',48,527,9,sans,muted);
+          draw(p,'When would you like to start?',315,527,9,sans,muted);
+          line(p,48,566,225);
+          line(p,315,566,232);
+
+          draw(p,'03 / MAKE IT OFFICIAL',48,619,8,bold,green);
+          draw(p,'Your signature',48,650,9,sans,muted);
+          draw(p,'Date',360,650,9,sans,muted);
+          line(p,48,718,255);
+          line(p,360,718,187);
+
+          draw(
+            p,
+            'A signature here confirms these details are correct.',
+            48,739,8,sans,muted
+          );
+        } else {
+          draw(p,'04 / THE BIG PICTURE',48,192,8,bold,green);
+          draw(
+            p,
+            'What would a successful project look like?',
+            48,222,10,sans,muted
+          );
+
+          [288,322,356].forEach(y => line(p,48,y,499));
+
+          draw(p,'Anything else we should know?',48,412,10,sans,muted);
+          [451,485].forEach(y => line(p,48,y,499));
+
+          p.drawRectangle({
+            x:48,
+            y:H - 520,
+            width:18,
+            height:18,
+            borderWidth:.8,
+            borderColor:rule
+          });
+
+          draw(
+            p,
+            'I am happy to be contacted about this enquiry.',
+            78,515,10
+          );
+
+          p.drawRectangle({
+            x:48,
+            y:H - 698,
+            width:499,
+            height:109,
+            color:rgb(.96,.965,.94)
+          });
+
+          draw(
+            p,
+            'Every good thing starts with a conversation.',
+            67,624,19,serif
+          );
+
+          draw(
+            p,
+            'Thank you for making the first move.',
+            67,652,10,sans,muted
+          );
+
+          draw(
+            p,
+            'This is a practice document. Replace it with your own PDF whenever you are ready.',
+            67,678,8,sans,muted
+          );
+        }
+
+        line(p,48,787,499);
+        draw(p,'MORROW STUDIO  /  PROJECT INTAKE',48,806,7,sans,muted);
+        draw(p,String(n).padStart(2,'0') + ' / 02',512,806,7,sans,muted);
+      }
+
+      doc.setTitle('Morrow Studio — practice intake');
+      doc.setAuthor('Paperwork');
+
+      const overlays = [
+        {
+          id:uid(),
+          type:'text',
+          page:1,
+          x:48,y:235,w:225,h:20,
+          text:'Ada Okafor',
+          size:13,
+          color:'#254A72',
+          bold:false,
+          align:'left',
+          opacity:1
+        },
+        {
+          id:uid(),
+          type:'text',
+          page:1,
+          x:315,y:235,w:232,h:20,
+          text:'Morrow Studio',
+          size:13,
+          color:'#254A72',
+          bold:false,
+          align:'left',
+          opacity:1
+        }
+      ];
+
+      const c = document.createElement('canvas');
+      c.width = 480;
+      c.height = 140;
+
+      const ctx = c.getContext('2d');
+      ctx.strokeStyle = '#2F6B4F';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(10,10,460,120);
+      ctx.fillStyle = '#2F6B4F';
+      ctx.font = '600 50px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('APPROVED',240,89);
+
+      const assets = [{
+        id:uid(),
+        name:'Practice approval stamp',
+        data:c.toDataURL('image/png'),
+        width:c.width,
+        height:c.height
+      }];
+
+      return {
+        bytes:await doc.save(),
+        overlays,
+        assets,
+        selected:overlays[0].id
+      };
+    }
+
+    function togglePanel(id,open) {
+      $(id).classList.toggle('is-open',open);
+      if (!open && !editId) $('desk').style.paddingBottom = '';
+
+      const button = $(
+        id === 'pagesPanel' ? 'pagesToggle' : 'inspectorToggle'
+      );
+
+      button.setAttribute('aria-expanded',String(open));
+
+      if (open) {
+        const other = id === 'pagesPanel'
+          ? 'inspectorPanel'
+          : 'pagesPanel';
+
+        $(other).classList.remove('is-open');
+
+        $(
+          other === 'pagesPanel' ? 'pagesToggle' : 'inspectorToggle'
+        ).setAttribute('aria-expanded','false');
+      }
+    }
+
+    // Enhance the existing controls without rebuilding the static app shell.
+
+    $('propertiesForm').addEventListener('submit',e => e.preventDefault());
+
+    $('openButton').addEventListener('click',() => $('pdfInput').click());
+    $('dropZone').addEventListener('click',() => $('pdfInput').click());
+
+    $('pdfInput').addEventListener('change',async e => {
+      try {
+        await openFile(e.target.files[0]);
+      } catch (error) {
+        notify(error.message,true);
+      }
+      e.target.value = '';
+    });
+
+    ['imageTool','trayUpload'].forEach(id => {
+      $(id).addEventListener('click',() => {
+        imageReplace = null;
+        S.pendingPoint = null;
+        $('imageInput').click();
+      });
+    });
+
+    $('replaceImageButton').addEventListener('click',() => {
+      imageReplace = S.selected;
+      $('imageInput').click();
+    });
+
+    $('imageInput').addEventListener('change',async e => {
+      await addImage(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    $('signatureButton').addEventListener('click',() => {
+      S.pendingPoint = null;
+      openSignature();
+    });
+
+    $('signatureDialog').addEventListener('close',() => {
+      signatureDrawing = false;
+      S.pendingPoint = null;
+    });
+
+    $('dateButton').addEventListener('click',() => {
+      S.nextText = localDate();
+      setTool('text',true);
+    });
+
+    $$('button[data-tool]').forEach(b => {
+      b.addEventListener('click',() => {
+        // Pressing the active tool again puts it down.
+        const active = b.getAttribute('aria-pressed') === 'true';
+        setTool(active ? 'select' : b.dataset.tool);
+      });
+    });
+
+    $('textValue').addEventListener('input',e => {
+      changeSelected({
+        text:e.target.value
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+          .normalize('NFC')
+      },true);
+    });
+
+    $('textValue').addEventListener('blur',flush);
+
+    $('fontSize').addEventListener('change',e => {
+      const n = Number(e.target.value);
+      changeSelected({
+        size:clamp(Number.isFinite(n) ? n : 13,6,144)
+      });
+      e.target.value = current()?.size || 13;
+    });
+
+    $('boldButton').addEventListener('click',() => {
+      changeSelected({bold:!current()?.bold});
+    });
+
+    $$('[data-align]').forEach(b => {
+      b.addEventListener('click',() => {
+        changeSelected({align:b.dataset.align});
+      });
+    });
+
+    $$('[data-color]').forEach(b => {
+      b.addEventListener('click',() => {
+        changeSelected({color:b.dataset.color});
+      });
+    });
+
+    $('customColor').addEventListener('input',e => {
+      changeSelected({color:e.target.value},true);
+    });
+
+    $('customColor').addEventListener('change',flush);
+
+    $('overlayWidth').addEventListener('change',e => {
+      const o = current();
+      if (!o) return;
+
+      const w = clamp(
+        Number(e.target.value) || o.w,
+        16,
+        S.meta.get(o.page).viewport.width
+      );
+
+      changeSelected(
+        o.type === 'text' ? {w} : {w,h:w * o.h / o.w}
+      );
+
+      e.target.value = Math.round(current().w);
+    });
+
+    $('opacityInput').addEventListener('input',e => {
+      changeSelected({opacity:Number(e.target.value) / 100},true);
+    });
+
+    $('opacityInput').addEventListener('change',flush);
+
+    $('duplicateButton').addEventListener('click',duplicateSelected);
+    $('deleteButton').addEventListener('click',removeSelected);
+    $('undoButton').addEventListener('click',() => historyStep(-1));
+    $('redoButton').addEventListener('click',() => historyStep(1));
+
+    $('previousPage').addEventListener('click',() => goPage(S.page - 1));
+    $('nextPage').addEventListener('click',() => goPage(S.page + 1));
+    $('pageInput').addEventListener('change',e => goPage(e.target.value));
+
+    $('zoomSelect').addEventListener('change',async e => {
+      S.zoom = e.target.value;
+      try {
+        await renderPage();
+      } catch (error) {
+        notify(error.message,true);
+      }
+    });
+
+    const zoomBy = delta => {
+      const options = [.5,.75,1,1.25,1.5,2];
+
+      S.zoom = String(
+        delta > 0
+          ? (options.find(v => v > S.scale + .02) || 2)
+          : ([...options].reverse().find(v => v < S.scale - .02) || .5)
+      );
+
+      renderPage().catch(e => notify(e.message,true));
+    };
+
+    $('zoomOut').addEventListener('click',() => zoomBy(-1));
+    $('zoomIn').addEventListener('click',() => zoomBy(1));
+
+    $('exportButton').addEventListener('click',() => {
+      exportPDF().catch(e => notify(e.message,true));
+    });
+
+    $('saveDraftButton').addEventListener('click',() => saveDraft(true));
+    $('helpButton').addEventListener('click',() => $('helpDialog').showModal());
+
+    $$('[data-close-dialog]').forEach(b => {
+      b.addEventListener('click',() => $(b.dataset.closeDialog).close());
+    });
+
+    $$('dialog').forEach(dialog => {
+      dialog.addEventListener('click',e => {
+        if (e.target !== dialog) return;
+
+        const r = dialog.getBoundingClientRect();
+
+        if (
+          e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom
+        ) {
+          dialog.close();
+        }
+      });
+    });
+
+    $('pagesToggle').addEventListener('click',() => {
+      togglePanel(
+        'pagesPanel',
+        !$('pagesPanel').classList.contains('is-open')
+      );
+    });
+
+    $('inspectorToggle').addEventListener('click',() => {
+      togglePanel(
+        'inspectorPanel',
+        !$('inspectorPanel').classList.contains('is-open')
+      );
+    });
+
+    $$('[data-close-panel]').forEach(b => {
+      b.addEventListener('click',() => {
+        togglePanel(b.dataset.closePanel,false);
+      });
+    });
+
+    $('sampleButton').addEventListener('click',async () => {
+      if (S.busy || !allowReplace()) return;
+
+      busy(true,'Setting out fresh paper…');
+
+      try {
+        const sample = await makeSample();
+
+        await openDocument(sample.bytes,'morrow-studio-intake.pdf',{
+          ...sample,
+          demo:true
+        });
+      } catch (e) {
+        busy(false);
+        notify(e.message,true);
+      }
+    });
+
+    $('retryButton').addEventListener('click',() => location.reload());
+
+    window.addEventListener('dragover',e => {
+      if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+    });
+
+    $('dropZone').addEventListener('dragover',() => {
+      if (!S.busy) $('dropZone').classList.add('is-over');
+    });
+
+    $('dropZone').addEventListener('dragleave',() => {
+      $('dropZone').classList.remove('is-over');
+    });
+
+    window.addEventListener('drop',async e => {
+      if (!e.dataTransfer?.files.length) return;
+
+      e.preventDefault();
+      $('dropZone').classList.remove('is-over');
+
+      const file = e.dataTransfer.files[0];
+
+      try {
+        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+          await openFile(file);
+        } else {
+          imageReplace = null;
+          await addImage(file);
+        }
+      } catch (error) {
+        notify(error.message,true);
+      }
+    });
+
+    document.addEventListener('keydown',e => {
+      if ($$('dialog[open]').length || S.busy) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveDraft(true);
+        return;
+      }
+
+      if (e.target.closest('input,textarea,select,[contenteditable="true"]')) {
+        return;
+      }
+
+      const command = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (command && key === 'z') {
+        e.preventDefault();
+        historyStep(e.shiftKey ? 1 : -1);
+      } else if (command && key === 'y') {
+        e.preventDefault();
+        historyStep(1);
+      } else if (command && key === 'd' && current()) {
+        e.preventDefault();
+        duplicateSelected();
+      } else if (
+        !command &&
+        (key === 'delete' || key === 'backspace') &&
+        current()
+      ) {
+        e.preventDefault();
+        removeSelected();
+      } else if (!command && (key === 'v' || key === 'escape')) {
+        setTool('select');
+        S.selected = null;
+        drawOverlays();
+        refreshInspector();
+        togglePanel('pagesPanel',false);
+        togglePanel('inspectorPanel',false);
+      } else if (!command && key === 't') {
+        setTool('text');
+      } else if (e.target === $('pageSurface') && key === 'enter') {
+        e.preventDefault();
+        const v = S.meta.get(S.page)?.viewport;
+        if (v) place(v.width / 2 - 80,v.height / 2 - 10);
+      } else if (
+        current() &&
+        ['arrowleft','arrowright','arrowup','arrowdown'].includes(key)
+      ) {
+        e.preventDefault();
+
+        const o = current();
+        const step = e.shiftKey ? 10 : 1;
+
+        changeSelected({
+          x:o.x + (key === 'arrowright'
+            ? step
+            : key === 'arrowleft' ? -step : 0),
+          y:o.y + (key === 'arrowdown'
+            ? step
+            : key === 'arrowup' ? -step : 0)
+        });
+      }
+    });
+
+    let resizeTimer;
+    let lastDeskWidth = 0;
+
+    new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width;
+      if (Math.abs(width - lastDeskWidth) < 1) return;
+
+      lastDeskWidth = width;
+      clearTimeout(resizeTimer);
+
+      resizeTimer = setTimeout(() => {
+        if (S.pdf && !S.busy && S.zoom === 'fit') {
+          renderPage().catch(e => notify(e.message,true));
+        }
+      },120);
+    }).observe($('desk'));
+
+    window.addEventListener('beforeunload',e => {
+      flush();
+
+      if (
+        S.dirty &&
+        (!S.autoSave || S.savedRevision !== S.revision)
+      ) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    async function boot() {
+      iconize();
+
+      try {
+        if (!window.PDFLib || !window.fontkit) {
+          throw new Error(
+            'A PDF library could not load. Check your internet connection or content blocker, then reload.'
+          );
+        }
+
+        pdfjs = await import(PDFJS + 'build/pdf.min.mjs');
+        pdfjs.GlobalWorkerOptions.workerSrc =
+          PDFJS + 'build/pdf.worker.min.mjs';
+
+        const loadFont = async name => {
+          const r = await fetch(FONT + name,{
+            signal:AbortSignal.timeout(30000)
+          });
+
+          if (!r.ok) {
+            throw new Error(
+              'The text font could not load. Please reload when connected.'
+            );
+          }
+
+          return new Uint8Array(await r.arrayBuffer());
+        };
+
+        const [regular,bold] = await Promise.all([
+          loadFont('NotoSans-Regular.ttf'),
+          loadFont('NotoSans-Bold.ttf')
+        ]);
+
+        fontBytes = {regular,bold};
+
+        const metricDoc = await PDFLib.PDFDocument.create();
+        metricDoc.registerFontkit(fontkit);
+
+        fonts = {
+          regular:await metricDoc.embedFont(regular,{
+            features:{kern:false,liga:false}
+          }),
+          bold:await metricDoc.embedFont(bold,{
+            features:{kern:false,liga:false}
+          })
+        };
+
+        metrics = {
+          regular:fontkit.create(regular),
+          bold:fontkit.create(bold),
+          characters:new Set(fonts.regular.getCharacterSet())
+        };
+
+        await Promise.all(
+          Object.entries(fontBytes).map(async ([key,bytes]) => {
+            const face = new FontFace('Paperwork Noto',bytes,{
+              weight:key === 'bold' ? '700' : '400'
+            });
+
+            await face.load();
+            document.fonts.add(face);
+          })
+        );
+
+        ready = true;
+
+        const sample = await makeSample();
+        const opened = await openDocument(
+          sample.bytes,
+          'morrow-studio-intake.pdf',
+          {...sample,demo:true}
+        );
+
+        if (!opened) {
+          throw new Error(
+            'The sample could not open. Please reload the workspace.'
+          );
+        }
+
+        draftRead().then(d => {
+          $('resumeDraftButton').hidden = !d;
+        }).catch(() => {});
+      } catch (e) {
+        S.busy = true;
+        $('busyCover').hidden = false;
+        $('busySpinner').hidden = true;
+        $('busyMessage').textContent = 'The desk could not open.';
+        $('busyDetail').textContent =
+          e.message || 'Check your connection and reload.';
+        $('retryButton').hidden = false;
+        console.error(e);
+        refreshControls();
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
